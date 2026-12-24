@@ -28,6 +28,21 @@ MAX_ADVANCE_MS = 10 * 60 * 1000
 # Far above any family, but low enough to protect the server.
 MAX_ROWS = 20_000
 
+# In every list, once: rings before the departure if something is still to pack.
+# Its identifier says "only if missing", see reminders.py.
+DEFAULT_REMINDER = "00000000-0000-8000-8000-000000000001"
+DEFAULT_REMINDER_ROW: Row = {
+    "label": "",
+    "scheduledAt": None,
+    "minutesBeforeDeparture": 30,
+    "isDone": False,
+    # The oldest version: any change made by somebody wins.
+    "createdAt": 1,
+    "updatedAt": 1,
+    "deviceId": "00000000-0000-0000-0000-000000000000",
+    "deletedAt": None,
+}
+
 
 class StoredRow(TypedDict):
     """A row, and when it was received."""
@@ -83,11 +98,25 @@ class ValiseStore:
 
     async def async_load(self) -> None:
         """Read the file, or create it."""
-        if (data := await self._store.async_load()) is None:
-            await self._store.async_save(self._data)
-        else:
+        if (data := await self._store.async_load()) is not None:
             self._data = data
+        # A new list has none either: this also creates its file.
+        if self._add_default_reminder():
+            await self._store.async_save(self._data)
         await self._async_tidy_photos()
+
+    @callback
+    def _add_default_reminder(self) -> bool:
+        """Return whether it was missing. Once deleted, it never comes back."""
+        reminders = self._data["rows"].setdefault("reminders", {})
+        if DEFAULT_REMINDER in reminders:
+            return False
+        at = max(time.time_ns() // 1000, self._data["clock"] + 1)
+        reminders[DEFAULT_REMINDER] = {"at": at, "data": dict(DEFAULT_REMINDER_ROW)}
+        self._data["clock"] = at
+        changes = self._data["changes"]
+        changes["reminders"] = changes.get("reminders", 0) + 1
+        return True
 
     async def async_remove(self) -> None:
         """Delete the file. A change still on its way cannot bring it back."""
@@ -128,11 +157,15 @@ class ValiseStore:
             if row["data"]["deletedAt"] is None
         }
 
-    async def async_push(self, records: list[Record]) -> list[Row | None]:
+    async def async_push(
+        self, records: list[Record], *, base: Row | None = None
+    ) -> list[Row | None]:
         """Write the records that are newer than the known rows, all or none.
 
         Return, in the same order, the version kept instead of each record, or
         None if it was written. Raise InvalidRowError if one cannot be accepted.
+        With a base, the row from which the records were made, any change made
+        to it since then is kept, even an older one.
         """
         async with self._lock:
             if self._is_removed:
@@ -158,7 +191,10 @@ class ValiseStore:
             for record in records:
                 collection = rows.setdefault(record.collection, {})
                 known = collection.get(record.id)
-                if known and version_of(known["data"]) >= version_of(record.data):
+                if known and (
+                    version_of(known["data"]) >= version_of(record.data)
+                    or (base is not None and known["data"] is not base)
+                ):
                     kept.append(known["data"])
                     continue
                 collection[record.id] = {"at": at, "data": record.data}

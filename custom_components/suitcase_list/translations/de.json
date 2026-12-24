@@ -50,6 +50,7 @@
     "reminder_unnamed": "Erinnerung an einen gelöschten Gegenstand",
     "reminder_and_others": "{items} und noch {count}",
     "reminder_to_pack": "Noch einzupacken: {items}",
+    "reminder_missing": "Es ist noch nicht alles eingepackt",
     "reminder_packed": "Alles ist eingepackt.",
     "reminder_title": "Erinnerung von Suitcase List",
     "reminder_done": "Erledigt",

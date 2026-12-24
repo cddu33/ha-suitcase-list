@@ -50,6 +50,7 @@
     "reminder_unnamed": "Rappel d'un objet supprimé",
     "reminder_and_others": "{items} et {count} de plus",
     "reminder_to_pack": "Reste à ranger : {items}",
+    "reminder_missing": "Il reste des affaires à ranger",
     "reminder_packed": "Tout est rangé.",
     "reminder_title": "Rappel de Valises",
     "reminder_done": "Fait",

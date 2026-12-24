@@ -50,6 +50,7 @@
     "reminder_unnamed": "Reminder about a deleted item",
     "reminder_and_others": "{items} and {count} more",
     "reminder_to_pack": "Still to pack: {items}",
+    "reminder_missing": "Some things are still to pack",
     "reminder_packed": "Everything is packed.",
     "reminder_title": "Suitcase List reminder",
     "reminder_done": "Done",

@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from .access import EVERYONE, ListAccess, can_read, can_write
 from .const import CONF_NOTIFY_DEVICES, DOMAIN, FIRST_LIST, PANEL_URL
-from .schema import Row
+from .schema import LOCAL_TIME, InvalidRowError, Row
 from .store import Record, ValiseStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,6 +41,8 @@ ACTION_SNOOZE: Final = "VALISE_SNOOZE_"
 
 # Items named in a notification; the others are counted.
 MAX_NAMED_ITEMS: Final = 3
+# When the notification is about them.
+MAX_MISSING_ITEMS: Final = 8
 MINUTES_PER_DAY: Final = 24 * 60
 
 
@@ -77,6 +79,15 @@ class Phone(NamedTuple):
     can_write: bool
 
 
+def is_only_if_missing(reminder_id: str) -> bool:
+    """Tell whether a reminder only rings if something is still to pack.
+
+    The version of its UUID says it: 8 instead of 4. The app has the same rule
+    (`isOnlyIfMissing`): change both together.
+    """
+    return reminder_id[14] == "8"
+
+
 def instant_of(reminder: Row, departure: str | None, zone: tzinfo) -> datetime | None:
     """Return when a reminder rings, in UTC; None if the departure is unknown.
 
@@ -102,6 +113,11 @@ def _moment_of(reminder: Row, departure: str | None) -> str:
     if (at := reminder["scheduledAt"]) is not None:
         return str(at)
     return f"{departure}-{reminder['minutesBeforeDeparture']}"
+
+
+def _is_same_departure(moment: str, other: str) -> bool:
+    """Compare two moments that depend on the departure."""
+    return moment.rpartition("-")[0] == other.rpartition("-")[0]
 
 
 class ReminderSender:
@@ -136,6 +152,8 @@ class ReminderSender:
             atomic_writes=True,
         )
         self._state: State = {"device_id": str(uuid4()), "sent": {}, "snoozed": {}}
+        # Those of the reminders that were not done, at the last update.
+        self._moments: dict[str, str] = {}
         self._lock = asyncio.Lock()
         self._is_ready = False
         self._stops: list[CALLBACK_TYPE] = []
@@ -209,7 +227,16 @@ class ReminderSender:
             }
             before = self._copy()
             obsolete = self._forget_obsolete(moments)
-            due, following = self._sort(reminders, moments, departure, now)
+            previous, self._moments = self._moments, moments
+            await self._async_reactivate(previous, departure, now)
+            due, late, following = self._sort(reminders, moments, departure, now)
+            for reminder_id in (*due, *late):
+                if is_only_if_missing(reminder_id) and not self._missing(reminder_id):
+                    await self._async_finish(
+                        reminder_id, reminders[reminder_id], before
+                    )
+                    if reminder_id in due:
+                        due.remove(reminder_id)
             # Before sending: a sudden stop must not make it ring twice.
             if self._state != before:
                 await self._file.async_save(self._state)
@@ -223,11 +250,7 @@ class ReminderSender:
             ]
             if failed:
                 for reminder_id in failed:
-                    for name in ("sent", "snoozed"):
-                        if known := before[name].get(reminder_id):  # type: ignore[literal-required]
-                            self._state[name][reminder_id] = known  # type: ignore[literal-required]
-                        else:
-                            self._state[name].pop(reminder_id, None)  # type: ignore[literal-required]
+                    self._restore(reminder_id, before)
                 await self._file.async_save(self._state)
                 following.append(dt_util.utcnow() + RETRY_DELAY)
             self._plan(following)
@@ -238,6 +261,13 @@ class ReminderSender:
             "sent": dict(self._state["sent"]),
             "snoozed": dict(self._state["snoozed"]),
         }
+
+    def _restore(self, reminder_id: str, before: State) -> None:
+        for name in ("sent", "snoozed"):
+            if known := before[name].get(reminder_id):  # type: ignore[literal-required]
+                self._state[name][reminder_id] = known  # type: ignore[literal-required]
+            else:
+                self._state[name].pop(reminder_id, None)  # type: ignore[literal-required]
 
     def _departure(self) -> str | None:
         row = self._rows.active("departures").get("departure")
@@ -266,27 +296,91 @@ class ReminderSender:
         row = self._rows.active("reminders").get(reminder_id)
         return row is not None and row["isDone"]
 
+    async def _async_reactivate(
+        self, previous: dict[str, str], departure: str | None, now: datetime
+    ) -> None:
+        """Prepare the reminders "only if missing" for the next trip.
+
+        Those that are done wait again once the departure is another one, which
+        "sent" tells: it keeps the moment for which each of them was done.
+        """
+        sent = self._state["sent"]
+        for reminder_id, row in self._rows.active("reminders").items():
+            if (
+                not row["isDone"]
+                or not is_only_if_missing(reminder_id)
+                or row["minutesBeforeDeparture"] is None
+            ):
+                continue
+            moment = _moment_of(row, departure)
+            if reminder_id in previous:
+                # Done since the last update. If the departure changed too, only
+                # the versions tell which came first.
+                is_before = self._is_older_than_departure(row)
+                known = previous[reminder_id] if is_before else moment
+            else:
+                known = sent.get(reminder_id, {"moment": moment})["moment"]
+            if LOCAL_TIME.fullmatch(known):
+                # It did not depend on the departure until now.
+                known = moment
+            sent[reminder_id] = {"moment": known, "shown": False}
+            if _is_same_departure(known, moment):
+                continue
+            instant = instant_of(row, departure, dt_util.get_default_time_zone())
+            if (
+                instant is not None
+                and instant > now
+                and await self._async_mark(reminder_id, row, is_done=False)
+            ):
+                del sent[reminder_id]
+
+    def _is_older_than_departure(self, row: Row) -> bool:
+        departure = self._rows.active("departures").get("departure")
+        return departure is not None and departure["updatedAt"] > row["updatedAt"]
+
+    async def _async_finish(self, reminder_id: str, row: Row, before: State) -> None:
+        """Mark as done, without any notification, what has nothing to say."""
+        if await self._async_mark(reminder_id, row, is_done=True):
+            self._state["sent"][reminder_id]["shown"] = False
+            # Done for the moment in "sent", even if the departure just changed.
+            self._moments.pop(reminder_id, None)
+        else:
+            # Changed meanwhile: the update that follows looks at it again.
+            self._restore(reminder_id, before)
+
+    async def _async_mark(self, reminder_id: str, row: Row, *, is_done: bool) -> bool:
+        """Return whether the row was written: a change by somebody else wins."""
+        record = Record("reminders", reminder_id, self._marked(row, is_done=is_done))
+        try:
+            return await self._rows.async_push([record], base=row) == [None]
+        except InvalidRowError as err:
+            # The clock went back, for example. The other reminders still work.
+            _LOGGER.warning("Reminder not changed: %s", err)
+            return False
+
     def _sort(
         self,
         reminders: dict[str, Row],
         moments: dict[str, str],
         departure: str | None,
         now: datetime,
-    ) -> tuple[list[str], list[datetime]]:
-        """Return the reminders to send now, and when the others ring."""
+    ) -> tuple[list[str], list[str], list[datetime]]:
+        """Return the reminders to send now, those too late, and the next times."""
         zone = dt_util.get_default_time_zone()
         sent, snoozed = self._state["sent"], self._state["snoozed"]
         due: list[str] = []
+        late: list[str] = []
         following: list[datetime] = []
         for reminder_id, row in reminders.items():
             moment = moments[reminder_id]
-            instant: datetime | None
+            instant = instant_of(row, departure, zone)
             if snooze := snoozed.get(reminder_id):
                 instant = datetime.fromisoformat(snooze["until"])
             elif reminder_id in sent:
-                continue
-            else:
-                instant = instant_of(row, departure, zone)
+                if not is_only_if_missing(reminder_id) or not instant or instant <= now:
+                    continue
+                # Marked as done by mistake before it rang.
+                del sent[reminder_id]
             if instant is None:
                 continue
             if instant > now:
@@ -295,9 +389,8 @@ class ReminderSender:
             snoozed.pop(reminder_id, None)
             is_due = now - instant <= MAX_DELAY
             sent[reminder_id] = {"moment": moment, "shown": is_due}
-            if is_due:
-                due.append(reminder_id)
-        return due, following
+            (due if is_due else late).append(reminder_id)
+        return due, late, following
 
     @callback
     def _plan(self, following: list[datetime]) -> None:
@@ -337,17 +430,20 @@ class ReminderSender:
 
     async def _async_set_done(self, reminder_id: str, row: Row) -> None:
         # The change of the row then clears the notification everywhere.
-        done = {
+        done = self._marked(row, is_done=True)
+        # Otherwise another identifier would be used after a restart.
+        await self._file.async_save(self._state)
+        await self._rows.async_push([Record("reminders", reminder_id, done)])
+
+    def _marked(self, row: Row, *, is_done: bool) -> Row:
+        return {
             **row,
-            "isDone": True,
+            "isDone": is_done,
             "updatedAt": max(
                 int(dt_util.utcnow().timestamp() * 1000), row["updatedAt"] + 1
             ),
             "deviceId": self._state["device_id"],
         }
-        # Otherwise another identifier would be used after a restart.
-        await self._file.async_save(self._state)
-        await self._rows.async_push([Record("reminders", reminder_id, done)])
 
     async def _async_snooze(self, reminder_id: str, row: Row) -> None:
         async with self._lock:
@@ -426,13 +522,24 @@ class ReminderSender:
                 **values
             )
 
-        def names_of(names: list[str]) -> str:
-            named = ", ".join(names[:MAX_NAMED_ITEMS])
-            if (others := len(names) - MAX_NAMED_ITEMS) > 0:
+        def names_of(names: list[str], limit: int = MAX_NAMED_ITEMS) -> str:
+            named = ", ".join(names[:limit])
+            if (others := len(names) - limit) > 0:
                 return text("and_others", items=named, count=others)
             return named
 
-        items, to_pack = self._items_of(reminder_id)
+        buttons = text("done"), text("snooze"), text("channel")
+        if is_only_if_missing(reminder_id):
+            missing = self._missing(reminder_id)
+            message = (
+                text("to_pack", items=names_of(missing, MAX_MISSING_ITEMS))
+                if missing
+                # Just packed, while this was being prepared.
+                else text("packed")
+            )
+            return row["label"] or text("missing"), message, *buttons
+
+        items, to_pack = self._items_of(self._linked_items(reminder_id))
         title = row["label"] or (
             text("take", items=names_of(items)) if items else text("unnamed")
         )
@@ -442,11 +549,24 @@ class ReminderSender:
             message = text("packed")
         else:
             message = text("title")
-        return title, message, text("done"), text("snooze"), text("channel")
+        return title, message, *buttons
 
-    def _items_of(self, reminder_id: str) -> tuple[list[str], list[str]]:
-        """Return the names of the items, and of those not entirely packed."""
+    def _linked_items(self, reminder_id: str) -> dict[str, Row]:
         items = self._rows.active("items")
+        links = (link_id.split("_") for link_id in self._rows.active("reminderItems"))
+        return {
+            item_id: items[item_id]
+            for owner_id, item_id in links
+            if owner_id == reminder_id and item_id in items
+        }
+
+    def _missing(self, reminder_id: str) -> list[str]:
+        """Return what is still to pack: of its items, or of the whole list."""
+        items = self._linked_items(reminder_id) or self._rows.active("items")
+        return self._items_of(items)[1]
+
+    def _items_of(self, items: dict[str, Row]) -> tuple[list[str], list[str]]:
+        """Return the names of the items, and of those not entirely packed."""
         persons = self._rows.active("persons")
         packed: dict[str, int] = {}
         for link_id, link in self._rows.active("itemSuitcases").items():
@@ -455,10 +575,7 @@ class ReminderSender:
 
         names: list[str] = []
         to_pack: list[str] = []
-        for link_id in self._rows.active("reminderItems"):
-            owner_id, item_id = link_id.split("_")
-            if owner_id != reminder_id or not (item := items.get(item_id)):
-                continue
+        for item_id, item in items.items():
             owner = persons.get(item["ownerId"])
             # Two persons can have the same item.
             name = f"{item['name']} ({owner['name']})" if owner else item["name"]
