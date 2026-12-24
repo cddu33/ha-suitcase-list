@@ -135,9 +135,9 @@ These files contain first names and are not encrypted: do not share them.
 
 ## Good to know
 
-- **Who has access?** All the users of this Home Assistant see and change the same lists, unless you turn on the rights for each user. In that case, administrators can do everything, and a person you did not choose has no access: no lists, no export, no reminders. The page can still be in their menu, and the sensors stay visible to everyone.
+- **Who has access?** All the users of this Home Assistant see and change the same lists, unless you turn on the rights for each user. In that case, administrators can do everything, and a person you did not choose has no access: no lists, no export, no reminders. The page can still be in their menu, and the sensors stay visible to everyone, as does the photo of the trunk.
 - **Where is the data?** In the `.storage` folder of your configuration, so in the Home Assistant backups. Removing the integration keeps it.
-- **And the photo of the trunk?** It is in the Home Assistant library (**Media → Image upload**), so all its users can see it, and anyone who has the exact address of the image can open it without logging in. The photo of a list with limited access does not go there: it stays in a private folder, `suitcase_list`. Both are in the backups. The place where the photo was taken is never saved.
+- **And the photo of the trunk?** It is in the Home Assistant library (**Media → Image upload**), so all its users can see it, and anyone who has the exact address of the image can open it without logging in. The photo of a list limited with "Who can open it" does not go there: it stays in a private folder, `suitcase_list`. Both are in the backups. The place where the photo was taken is never saved.
 - **Without a connection**, a page that is already open still works, but it cannot be opened.
 - **Two changes on the same line**: the most recent one wins.
 - **A problem?** [Report it here](https://github.com/cddu33/ha-suitcase-list/issues).

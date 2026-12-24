@@ -133,9 +133,9 @@ Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez
 
 ## Bon à savoir
 
-- **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes, sauf si vous activez les droits par utilisateur. Dans ce cas, les administrateurs peuvent tout faire, et une personne que vous n'avez pas choisie n'a pas accès : ni listes, ni export, ni rappels. « Valises » peut rester dans son menu, et les capteurs restent visibles par tous.
+- **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes, sauf si vous activez les droits par utilisateur. Dans ce cas, les administrateurs peuvent tout faire, et une personne que vous n'avez pas choisie n'a pas accès : ni listes, ni export, ni rappels. « Valises » peut rester dans son menu, et les capteurs restent visibles par tous, comme la photo du coffre.
 - **Où sont les données ?** Dans le dossier `.storage` de votre configuration, donc dans les sauvegardes de Home Assistant. Retirer l'intégration les garde.
-- **Et la photo du coffre ?** Elle est dans la bibliothèque de Home Assistant (**Médias → Image upload**), donc visible par tous ses utilisateurs, et une personne qui a l'adresse exacte de l'image peut l'ouvrir sans se connecter. Celle d'une liste dont l'accès est limité n'y va pas : elle reste dans un dossier privé, `suitcase_list`. Les deux sont dans les sauvegardes. Le lieu où la photo a été prise n'est jamais enregistré.
+- **Et la photo du coffre ?** Elle est dans la bibliothèque de Home Assistant (**Médias → Image upload**), donc visible par tous ses utilisateurs, et une personne qui a l'adresse exacte de l'image peut l'ouvrir sans se connecter. Celle d'une liste limitée avec « Qui peut l'ouvrir » n'y va pas : elle reste dans un dossier privé, `suitcase_list`. Les deux sont dans les sauvegardes. Le lieu où la photo a été prise n'est jamais enregistré.
 - **Sans connexion**, une page déjà ouverte marche encore, mais elle ne peut pas s'ouvrir.
 - **Deux changements sur la même ligne** : le plus récent gagne.
 - **Un problème ?** [Signalez-le ici](https://github.com/cddu33/ha-suitcase-list/issues).
