@@ -1,4 +1,4 @@
-"""All the lists in one file, that this page can read again.
+"""A list in one file, that this page can read again.
 
 Same format as the export of the Android app: `valise-tracker-export`, version 1.
 """
@@ -12,9 +12,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 
 from .access import can_read
-from .const import DOMAIN
+from .const import DOMAIN, FIRST_LIST
 from .schema import Row
 from .store import ValiseStore
 
@@ -135,11 +136,16 @@ class ExportView(HomeAssistantView):
                 "Valises is not loaded", HTTPStatus.SERVICE_UNAVAILABLE
             )
         entry = entries[0]
-        if not can_read(entry, request[KEY_HASS_USER]):
+        found = entry.runtime_data.get(request.query.get("list_id", FIRST_LIST))
+        # The same answer for a list that does not exist.
+        if not found or not can_read(entry, request[KEY_HASS_USER], found.access):
             raise Unauthorized
-        name = f"valise-tracker-{dt_util.now().date().isoformat()}.json"
+        parts = ["valise-tracker", dt_util.now().date().isoformat()]
+        if found.name and (short_name := slugify(found.name, separator="-")):
+            parts.insert(1, short_name)
+        name = f"{'-'.join(parts)}.json"
         return web.Response(
-            body=json_bytes(build_export(entry.runtime_data, hass.config.language)),
+            body=json_bytes(build_export(found.store, hass.config.language)),
             content_type="application/json",
             headers={
                 "Content-Disposition": f'attachment; filename="{name}"',

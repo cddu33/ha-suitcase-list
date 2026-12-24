@@ -18,8 +18,8 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
-from .access import can_read, can_write
-from .const import CONF_NOTIFY_DEVICES, DOMAIN, PANEL_URL
+from .access import EVERYONE, ListAccess, can_read, can_write
+from .const import CONF_NOTIFY_DEVICES, DOMAIN, FIRST_LIST, PANEL_URL
 from .schema import Row
 from .store import Record, ValiseStore
 
@@ -104,22 +104,36 @@ def _moment_of(reminder: Row, departure: str | None) -> str:
     return f"{departure}-{reminder['minutesBeforeDeparture']}"
 
 
-def _tag(reminder_id: str) -> str:
-    return f"{DOMAIN}_{reminder_id}"
-
-
 class ReminderSender:
     """Makes the notifications match the rows, which are the only reference."""
 
-    def __init__(
-        self, hass: HomeAssistant, entry: ConfigEntry[Any], store: ValiseStore
+    def __init__(  # noqa: PLR0913
+        self,
+        hass: HomeAssistant,
+        entry: ConfigEntry[Any],
+        store: ValiseStore,
+        *,
+        list_id: str = FIRST_LIST,
+        name: str | None = None,
+        access: ListAccess = EVERYONE,
     ) -> None:
         """Prepare the file; nothing is sent before async_start."""
+        self.name = name
+        self.access = access
+        # Two lists made from the same file have the same reminders: the list has
+        # to be named on the phones too.
+        is_first = list_id == FIRST_LIST
+        self._mark = "" if is_first else f"{list_id}_"
+        self._url = f"/{PANEL_URL}" if is_first else f"/{PANEL_URL}?list={list_id}"
         self._hass = hass
         self._entry = entry
         self._rows = store
         self._file: Store[State] = Store(
-            hass, STORAGE_VERSION, STORAGE_KEY, private=True, atomic_writes=True
+            hass,
+            STORAGE_VERSION,
+            STORAGE_KEY if is_first else f"{STORAGE_KEY}_{list_id}",
+            private=True,
+            atomic_writes=True,
         )
         self._state: State = {"device_id": str(uuid4()), "sent": {}, "snoozed": {}}
         self._lock = asyncio.Lock()
@@ -154,6 +168,15 @@ class ReminderSender:
         while self._stops:
             self._stops.pop()()
         self._stop_timer()
+
+    async def async_remove(self) -> None:
+        """Stop, clear the phones and delete the file."""
+        self.async_stop()
+        async with self._lock:
+            for reminder_id, sent in self._state["sent"].items():
+                if sent["shown"]:
+                    await self._async_clear(reminder_id)
+            await self._file.async_remove()
 
     @callback
     def _stop_timer(self) -> None:
@@ -299,14 +322,15 @@ class ReminderSender:
         if not isinstance(action, str):
             return
         # Set by the phone that sent the answer.
-        if not can_write(self._entry, await self._async_user(event.context.user_id)):
+        user = await self._async_user(event.context.user_id)
+        if not can_write(self._entry, user, self.access):
             return
         for prefix, answer in (
             (ACTION_DONE, self._async_set_done),
             (ACTION_SNOOZE, self._async_snooze),
         ):
-            if action.startswith(prefix):
-                reminder_id = action.removeprefix(prefix)
+            if action.startswith(prefix + self._mark):
+                reminder_id = action.removeprefix(prefix + self._mark)
                 row = self._rows.active("reminders").get(reminder_id)
                 if row and not row["isDone"]:
                     await answer(reminder_id, row)
@@ -340,28 +364,32 @@ class ReminderSender:
 
     # Notifications
 
+    def _tag(self, reminder_id: str) -> str:
+        return f"{DOMAIN}_{self._mark}{reminder_id}"
+
     async def _async_remind(self, reminder_id: str, row: Row) -> bool:
         """Return whether at least one phone was reached."""
         title, message, done, snooze, channel = await self._async_texts(
             reminder_id, row
         )
-        url = f"/{PANEL_URL}"
         data = {
-            "tag": _tag(reminder_id),
+            "tag": self._tag(reminder_id),
             # Android
             "channel": channel,
-            "clickAction": url,
+            "clickAction": self._url,
             "importance": "high",
             "notification_icon": "mdi:bag-suitcase",
             "priority": "high",
             "ttl": int(MAX_DELAY.total_seconds()),
             # iPhone
-            "url": url,
+            "url": self._url,
             "push": {"interruption-level": "time-sensitive"},
         }
+        if self.name:
+            data |= {"subject": self.name, "subtitle": self.name}
         actions = [
-            {"action": ACTION_DONE + reminder_id, "title": done},
-            {"action": ACTION_SNOOZE + reminder_id, "title": snooze},
+            {"action": ACTION_DONE + self._mark + reminder_id, "title": done},
+            {"action": ACTION_SNOOZE + self._mark + reminder_id, "title": snooze},
         ]
         return await self._async_notify(
             {
@@ -376,7 +404,10 @@ class ReminderSender:
         )
 
     async def _async_clear(self, reminder_id: str) -> None:
-        order = {"message": "clear_notification", "data": {"tag": _tag(reminder_id)}}
+        order = {
+            "message": "clear_notification",
+            "data": {"tag": self._tag(reminder_id)},
+        }
         # Also those that lost their access after the reminder.
         await self._async_notify(
             {phone.service: order for phone in await self._async_phones()}
@@ -481,8 +512,8 @@ class ReminderSender:
                 phones.append(
                     Phone(
                         service,
-                        can_read(self._entry, user),
-                        can_write(self._entry, user),
+                        can_read(self._entry, user, self.access),
+                        can_write(self._entry, user, self.access),
                     )
                 )
         return phones

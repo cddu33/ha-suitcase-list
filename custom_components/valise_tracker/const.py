@@ -8,6 +8,10 @@ DOMAIN: Final = "valise_tracker"
 # longer work with this integration.
 PROTOCOL: Final = 1
 
+# The list that existed before there could be several. A page that names no list
+# means this one, always: its changes must never go to another one.
+FIRST_LIST: Final = "first"
+
 PANEL_URL: Final = "valises"
 PANEL_ELEMENT: Final = "valise-tracker-panel"
 STATIC_URL: Final = "/valise_tracker_static"

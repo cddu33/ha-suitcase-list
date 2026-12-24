@@ -9,7 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
-from custom_components.valise_tracker.const import DOMAIN
+from custom_components.valise_tracker.const import DOMAIN, FIRST_LIST
 from custom_components.valise_tracker.store import Record
 
 from .common import item, row, suitcase, uid
@@ -43,7 +43,9 @@ async def push(
     hass: HomeAssistant, entry: MockConfigEntry, *rows: dict[str, Any]
 ) -> None:
     """Write rows as a page does."""
-    await entry.runtime_data.async_push([Record(**record) for record in rows])
+    await entry.runtime_data.get(FIRST_LIST).store.async_push(
+        [Record(**record) for record in rows]
+    )
     await hass.async_block_till_done()
 
 
@@ -73,10 +75,10 @@ async def test_defaults(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 
 async def test_menu(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """The menu changes at once, and comes back after a reload."""
-    store = entry.runtime_data
+    store = entry.runtime_data.get(FIRST_LIST).store
     await configure(hass, entry, sidebar_title="Bagages", manage_access=True)
     # The open pages listen to this one.
-    assert entry.runtime_data is store
+    assert entry.runtime_data.get(FIRST_LIST).store is store
     for _ in range(2):
         panel = hass.data["frontend_panels"]["valises"]
         assert panel.sidebar_title == "Bagages"
