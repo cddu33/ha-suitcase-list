@@ -1,5 +1,7 @@
 // Contract between the data (src/data) and the screens (src/ui).
 // Rows are exactly those of custom_components/suitcase_list/schema.py (camelCase, epoch ms).
+import type { Collection } from "./rows";
+
 export type Place = "trunk" | "roofBox" | "car";
 export interface Stamp {
   createdAt: number;
@@ -156,11 +158,37 @@ export interface OpenList extends EventTarget {
   setDeparture(leavesAt: string | null): void;
   place(suitcaseId: string, place: Place, x: number, y: number): void;
   unplace(suitcaseId: string): void;
+  /**
+   * Writes the rows of an exported file, all or none, as if they had been changed at
+   * that date (milliseconds): what changed here since then stays. See `planImport`.
+   * With `dryRun`, only tells what would change. Fails with "too_many", without
+   * writing anything, if the file is too large to wait in this browser.
+   */
+  importRows(
+    rows: readonly ImportedRow[],
+    exportedAt: number,
+    dryRun?: boolean,
+  ): Promise<ImportSummary>;
   /** Null if the server does not have it. Fails without connection. */
   photo(id: string): Promise<Blob | null>;
   /** Reduces the image, sends it, then shows it. Fails without connection. */
   setPhoto(place: Place, image: Blob, keepPlacements: boolean): Promise<void>;
   deletePhoto(place: Place): Promise<void>;
+}
+/** A row of a file, as in schema.py but without its version. Already checked. */
+export interface ImportedRow {
+  /** The photos go through `setPhoto`. */
+  collection: Exclude<Collection, "trunkPhotos">;
+  id: string;
+  fields: Record<string, unknown>;
+}
+export interface ImportSummary {
+  /** Rows that are not here yet, or that were deleted here. */
+  added: number;
+  /** Rows that become as in the file. */
+  changed: number;
+  /** Of `added`: suitcases, items, persons and reminders, which the user knows. */
+  newThings: number;
 }
 /** Puts back what changed, except what somebody changed since. Throws like the other writes. */
 export type Undo = () => void;

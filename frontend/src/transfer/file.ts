@@ -1,6 +1,5 @@
-import type { Place } from "../data/types";
+import type { ImportedRow, Place } from "../data/types";
 import { jpegSize, MAX_PHOTO_BYTES } from "./jpeg";
-import type { ImportedRow } from "./needs";
 import {
   areValid,
   isLocalTime,

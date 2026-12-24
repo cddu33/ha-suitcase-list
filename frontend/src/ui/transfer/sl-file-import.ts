@@ -8,7 +8,7 @@ import {
   type ExportedFile,
   type FileIssue,
 } from "../../transfer/file";
-import type { ImportingList, ImportSummary } from "../../transfer/needs";
+import type { ImportSummary, OpenList } from "../../data/types";
 import { codeOf, DialogElement, kitStyles, notice, plural } from "./kit";
 import { ListWatcher } from "./list-watcher";
 
@@ -32,7 +32,7 @@ export const WRITE_ERRORS: Record<ErrorCode, string> = {
 @customElement("sl-file-import")
 export class SlFileImport extends DialogElement {
   @property({ attribute: false }) hass?: Hass;
-  @property({ attribute: false }) list?: ImportingList;
+  @property({ attribute: false }) list?: OpenList;
 
   @state() private file: ExportedFile | null = null;
   @state() private summary: ImportSummary | null = null;

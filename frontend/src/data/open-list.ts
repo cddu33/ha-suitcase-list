@@ -1,3 +1,5 @@
+import type { StoredRow } from "../transfer/plan";
+import { planImport } from "../transfer/plan";
 import type { BrowserStore } from "./browser-store";
 import { openBrowserStore } from "./browser-store";
 import type { Change } from "./edit";
@@ -5,6 +7,7 @@ import { Edit } from "./edit";
 import { fromBase64, reducePhoto, toBase64 } from "./photo";
 import type { Connection } from "./remote";
 import { Remote, toListError } from "./remote";
+import { withFreeNumbers } from "./numbers";
 import type { Pending, Rows } from "./replica";
 import { emptyRows, Replica } from "./replica";
 import type { Collection, Row } from "./rows";
@@ -13,6 +16,8 @@ import { buildSnapshot, comparerOf } from "./snapshot";
 import type {
   ErrorCode,
   Hass,
+  ImportedRow,
+  ImportSummary,
   ItemDraft,
   ListInfo,
   OpenList,
@@ -422,7 +427,11 @@ export class SyncedList extends EventTarget implements OpenList {
       }
       return;
     }
-    this.#replica.drop(changes);
+    // What follows was built on it: a long import is in several batches.
+    const [group] = groups;
+    this.#replica.drop(
+      this.#replica.pending.filter((change) => change.group === group),
+    );
     this.#savePending();
     this.#showRows();
     this.#emitStatus();
@@ -463,13 +472,14 @@ export class SyncedList extends EventTarget implements OpenList {
     this.#emitStatus();
   }
 
-  #savePending(): void {
-    if (!this.#known) return;
-    this.tools.store.savePending(
+  /** Returns false if a page closed now would lose something. */
+  #savePending(changes = this.#replica.pending): boolean {
+    if (!this.#known) return false;
+    return this.tools.store.savePending(
       this.#userId,
       this.#info.id,
       this.#known.space_id,
-      this.#replica.pending,
+      changes,
     );
   }
 
@@ -586,6 +596,45 @@ export class SyncedList extends EventTarget implements OpenList {
 
   unplace(suitcaseId: string): void {
     this.#edit((edit) => edit.unplace(suitcaseId));
+  }
+
+  // eslint-disable-next-line @typescript-eslint/require-await -- an error must be a rejection
+  async importRows(
+    rows: readonly ImportedRow[],
+    exportedAt: number,
+    dryRun = false,
+  ): Promise<ImportSummary> {
+    this.#requireWrite();
+    const plan = planImport(
+      rows,
+      exportedAt,
+      // Rows of any kind, read by the names of their fields.
+      (collection, id) =>
+        this.#replica.get(collection, id) as unknown as StoredRow | undefined,
+      this.#now(),
+    );
+    if (dryRun || plan.rows.length === 0) return plan.summary;
+
+    const group = ++this.#lastGroup;
+    const { deviceId } = this.tools.store;
+    const changes = withFreeNumbers(plan.rows, this.#replica).map(
+      ({ collection, id, data }): Pending => ({
+        collection,
+        id,
+        data: { ...data, deviceId },
+        group,
+      }),
+    );
+    // First: half of a file must not disappear with the page.
+    if (!this.#savePending([...this.#replica.pending, ...changes])) {
+      this.#savePending();
+      throw new ListError("too_many");
+    }
+    for (const change of changes) this.#replica.put(change);
+    this.#showRows();
+    this.#emitStatus();
+    this.#exchange();
+    return plan.summary;
   }
 
   // Photos

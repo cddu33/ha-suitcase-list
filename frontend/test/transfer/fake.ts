@@ -1,14 +1,15 @@
 /** Invented lists in memory, with the same behaviour as the contract. */
 import {
   ListError,
+  type ImportedRow,
   type ItemDraft,
   type ListInfo,
   type Lists,
+  type OpenList,
   type Place,
   type Snapshot,
   type Undo,
 } from "../../src/data/types";
-import type { ImportedRow, ImportingList } from "../../src/transfer/needs";
 import { planImport, type StoredRow } from "../../src/transfer/plan";
 import type { Collection } from "../../src/transfer/schema";
 
@@ -198,8 +199,8 @@ export class FakeList extends EventTarget {
   };
 
   /** Only what the screens of this feature use. */
-  get asList(): ImportingList {
-    return this as unknown as ImportingList;
+  get asList(): OpenList {
+    return this as unknown as OpenList;
   }
 
   item(name: string) {

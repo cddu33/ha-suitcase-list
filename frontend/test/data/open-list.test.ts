@@ -3,7 +3,12 @@ import { BrowserStore } from "../../src/data/browser-store";
 import { SyncedList } from "../../src/data/open-list";
 import type { Collection, Fields, Row } from "../../src/data/rows";
 import { linkId, newId } from "../../src/data/rows";
-import type { ItemDraft, ListError, ReminderDraft } from "../../src/data/types";
+import type {
+  ImportedRow,
+  ItemDraft,
+  ListError,
+  ReminderDraft,
+} from "../../src/data/types";
 import { FakeConnection, FakeServer, FakeStorage, FIRST } from "./fake-server";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
@@ -242,6 +247,138 @@ describe("several devices", () => {
     await settle();
     expect(server.row("persons", id)?.name).toBe("Thomas");
     expect(list.pending).toBe(0);
+  });
+});
+
+describe("importing a file", () => {
+  const suitcaseRow = (id: string, name = "Sac"): ImportedRow => ({
+    collection: "suitcases",
+    id,
+    fields: { name, location: null },
+  });
+  const placementRow = (id: string, number: number): ImportedRow => ({
+    collection: "trunkPlacements",
+    id,
+    fields: { number, x: 0, y: 0, place: "trunk" },
+  });
+
+  it("writes everything at once, with the date of the file", async () => {
+    const { list } = await openPage();
+    const old = Date.now() - 86_400_000;
+    const mine = list.saveSuitcase({ name: "Valise", location: null });
+    await settle();
+    const ids = Array.from({ length: 450 }, newId);
+    const rows = [mine, ...ids].map((id) => suitcaseRow(id));
+    const onChange = vi.fn();
+    list.addEventListener("change", onChange);
+    const summary = { added: 450, changed: 0, newThings: 450 };
+    expect(await list.importRows(rows, old, true)).toEqual(summary);
+    expect(list.pending).toBe(0);
+    expect(onChange).not.toHaveBeenCalled();
+
+    server.log.length = 0;
+    expect(await list.importRows(rows, old)).toEqual(summary);
+    expect(onChange).toHaveBeenCalledOnce();
+    // A single gesture.
+    expect(list.pending).toBe(1);
+    await settle();
+    expect(list.pending).toBe(0);
+    const batches = server
+      .sent("push")
+      .map((message) => message.records as { id: string }[]);
+    expect(batches.map((batch) => batch.length)).toEqual([200, 200, 50]);
+    expect(batches.flat().map((record) => record.id)).toEqual(ids);
+    expect(server.row("suitcases", ids[0]!)).toMatchObject({
+      createdAt: old,
+      updatedAt: old,
+    });
+    // Changed after the file was made.
+    expect(server.row("suitcases", mine)?.name).toBe("Valise");
+    expect(await list.importRows(rows, old)).toMatchObject({ added: 0 });
+    expect(list.pending).toBe(0);
+  });
+
+  it("gives the lowest free number of the place", async () => {
+    const { list } = await openPage();
+    const mine = list.saveSuitcase({ name: "A", location: null });
+    list.place(mine, "trunk", 0.5, 0.5);
+    await settle();
+    const [b, c, d] = [newId(), newId(), newId()];
+    const rows = [
+      suitcaseRow(b, "B"),
+      suitcaseRow(c, "C"),
+      suitcaseRow(d, "D"),
+      placementRow(b, 1),
+      placementRow(c, 2),
+      placementRow(d, 2),
+    ];
+    const numbers = () =>
+      list.snapshot?.placements.map((one) => one.suitcase.name).join("");
+    await list.importRows(rows, Date.now());
+    expect(list.snapshot?.placements.map((one) => one.number)).toEqual([
+      1, 2, 3, 4,
+    ]);
+    // C keeps the number of the file.
+    expect(numbers()).toBe("ACBD");
+    await settle();
+    expect(await list.importRows(rows, Date.now() - 10)).toEqual({
+      added: 0,
+      changed: 0,
+      newThings: 0,
+    });
+    // B takes the place of A, which moves in the same file: nobody is in the way.
+    await list.importRows(
+      [placementRow(mine, 3), placementRow(b, 1)],
+      Date.now() + 1000,
+    );
+    expect(numbers()).toBe("BCAD");
+    await settle();
+    expect(list.pending).toBe(0);
+  });
+
+  it("refuses a reader", async () => {
+    server.first.canWrite = false;
+    const { list } = await openPage();
+    const rows = [suitcaseRow(newId())];
+    await expect(list.importRows(rows, 1000, true)).rejects.toThrow("refused");
+  });
+
+  it("refuses a file too large to wait, without writing anything", async () => {
+    const { list, connection, storage } = await openPage();
+    connection.drop();
+    list.savePerson({ name: "Nina", colorKey: null });
+    const [key = ""] = storage.pending;
+    const before = storage.getItem(key);
+    const rows = Array.from({ length: 6000 }, () => suitcaseRow(newId()));
+    await expect(list.importRows(rows, Date.now())).rejects.toThrow("too_many");
+    expect(list.pending).toBe(1);
+    expect(list.snapshot?.suitcases).toEqual([]);
+    expect(storage.getItem(key)).toBe(before);
+    connection.restore();
+    await settle();
+    expect(list.pending).toBe(0);
+  });
+
+  it("keeps the rest of a file when the page is closed", async () => {
+    const { list, connection, storage } = await openPage();
+    connection.drop();
+    const rows = Array.from({ length: 300 }, () => suitcaseRow(newId()));
+    await list.importRows(rows, Date.now());
+    list.stop();
+    const after = await openPage(storage);
+    expect(after.list.pending).toBe(0);
+    expect(server.first.rows.suitcases.size).toBe(300);
+  });
+
+  it("reports once that the server has no room", async () => {
+    const { list, errors } = await openPage();
+    server.maxRows = 200;
+    const rows = Array.from({ length: 600 }, () => suitcaseRow(newId()));
+    await list.importRows(rows, Date.now());
+    await settle();
+    expect(errors).toEqual(["too_many"]);
+    expect(list.pending).toBe(0);
+    expect(list.snapshot?.suitcases).toHaveLength(200);
   });
 });
 

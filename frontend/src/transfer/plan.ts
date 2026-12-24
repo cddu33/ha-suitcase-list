@@ -1,4 +1,4 @@
-import type { ImportedRow, ImportSummary } from "./needs";
+import type { ImportedRow, ImportSummary } from "../data/types";
 import type { Collection, Fields } from "./schema";
 
 /** What must be known of a stored row, deleted or not: its fields are in it. */

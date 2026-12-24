@@ -9,8 +9,7 @@ type Kept = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key"> & {
 const PREFIX = "suitcase_list/";
 const DEVICE = `${PREFIX}device`;
 
-/** Far above an offline day, and far below the 5 MB that all of Home Assistant shares. */
-const MAX_ROWS = 1000;
+/** About 3000 rows: far above an offline day, and far below the 5 MB that all of Home Assistant shares. */
 const MAX_LENGTH = 1_000_000;
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -33,14 +32,15 @@ export class BrowserStore {
     return this.#deviceId;
   }
 
+  /** Returns false if something could not be kept. */
   savePending(
     userId: string,
     listId: string,
     spaceId: string,
     changes: readonly Pending[],
-  ): void {
+  ): boolean {
     const key = `${prefixOf(userId, listId)}${this.#tab}`;
-    const kept = changes.slice(0, MAX_ROWS);
+    const kept = [...changes];
     let text = "";
     while (kept.length > 0) {
       text = JSON.stringify({ spaceId, changes: kept });
@@ -48,8 +48,11 @@ export class BrowserStore {
       // The oldest ones: the others were built on them.
       kept.length = Math.floor(kept.length / 2);
     }
-    if (kept.length === 0) this.#remove(key);
-    else this.#write(key, text);
+    if (kept.length === 0) {
+      this.#remove(key);
+      return changes.length === 0;
+    }
+    return this.#write(key, text) && kept.length === changes.length;
   }
 
   /** The changes left by this tab or by a closed one, for the same data. */
@@ -106,11 +109,13 @@ export class BrowserStore {
     }
   }
 
-  #write(key: string, value: string): void {
+  #write(key: string, value: string): boolean {
     try {
       this.storage?.setItem(key, value);
+      return true;
     } catch {
       // The changes are still in memory.
+      return false;
     }
   }
 
