@@ -96,16 +96,16 @@ triggers:
 conditions:
   - condition: template
     value_template: >
-      {% set depart = states('sensor.suitcase_list_departure') | as_datetime(none) %}
+      {% set depart = states('sensor.suitcase_list_depart') | as_datetime(none) %}
       {{ depart is not none
          and (depart | as_local).date() == (now() + timedelta(days=1)).date()
-         and states('sensor.suitcase_list_remaining_to_pack') | int(0) > 0 }}
+         and states('sensor.suitcase_list_reste_a_ranger') | int(0) > 0 }}
 actions:
   - action: notify.mobile_app_mon_telephone
     data:
       title: Départ demain
       message: >
-        Il reste {{ states('sensor.suitcase_list_remaining_to_pack') }} pièces à ranger.
+        Il reste {{ states('sensor.suitcase_list_reste_a_ranger') }} pièces à ranger.
 ```
 
 ## Importer et exporter
