@@ -1,5 +1,7 @@
 """Commands of the page, for the users that the options accept."""
 
+import binascii
+from base64 import b64decode, b64encode
 from typing import Any
 
 import voluptuous as vol
@@ -12,6 +14,7 @@ from homeassistant.loader import async_get_integration
 from .access import can_manage, can_read, can_write
 from .const import DOMAIN, FIRST_LIST, PROTOCOL
 from .lists import ListError, ValiseList, ValiseLists
+from .photos import MAX_BYTES
 from .schema import COLLECTIONS, InvalidRowError
 from .store import Record
 
@@ -26,6 +29,8 @@ def async_register(hass: HomeAssistant) -> None:
         ws_subscribe,
         ws_fetch,
         ws_push,
+        ws_put_photo,
+        ws_get_photo,
         ws_lists,
         ws_create_list,
         ws_rename_list,
@@ -185,6 +190,55 @@ async def ws_push(
         connection.send_error(msg["id"], "refused", str(err))
         return
     connection.send_result(msg["id"], {"kept": kept})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "suitcase_list/put_photo",
+        **LIST_ID,
+        vol.Required("photo_id"): str,
+        # In base64: 4 characters for 3 bytes.
+        vol.Required("data"): vol.All(str, vol.Length(max=MAX_BYTES * 4 // 3 + 4)),
+    }
+)
+@websocket_api.async_response
+async def ws_put_photo(
+    hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
+) -> None:
+    """Keep the image of a photo, sent before its row."""
+    if (opened := _open(hass, connection, msg)) is None:
+        return
+    entry, found = opened
+    if not can_write(entry, connection.user, found.access):
+        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Read only")
+        return
+    try:
+        await found.store.async_put_photo(
+            msg["photo_id"], b64decode(msg["data"], validate=True)
+        )
+    except (InvalidRowError, binascii.Error) as err:
+        connection.send_error(msg["id"], "refused", str(err))
+        return
+    connection.send_result(msg["id"], {})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "suitcase_list/get_photo",
+        **LIST_ID,
+        vol.Required("photo_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_get_photo(
+    hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
+) -> None:
+    """Give the image of a photo, or None if it is not here."""
+    if opened := _open(hass, connection, msg):
+        data = await opened[1].store.async_photo(msg["photo_id"])
+        connection.send_result(
+            msg["id"], {"data": None if data is None else b64encode(data).decode()}
+        )
 
 
 # The lists themselves

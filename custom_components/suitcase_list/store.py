@@ -1,6 +1,7 @@
 """The rows shared by all the pages, kept by Home Assistant."""
 
 import asyncio
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -11,9 +12,14 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN, FIRST_LIST
+from .photos import PhotoFolder, check_photo
 from .schema import COLLECTIONS, InvalidRowError, Row, check_row, version_of
 
+_LOGGER = logging.getLogger(__name__)
+
 STORAGE_VERSION = 1
+
+PHOTOS = "trunkPhotos"
 
 # Beyond this advance, a date comes from a wrong clock, and nobody could replace
 # the row. The app corrects its dates after 5 minutes.
@@ -53,6 +59,8 @@ class ValiseStore:
 
     def __init__(self, hass: HomeAssistant, list_id: str = FIRST_LIST) -> None:
         """Prepare the file; nothing is read before async_load."""
+        self._hass = hass
+        self._photos = PhotoFolder(hass, list_id)
         self._store: Store[StoredData] = Store(
             hass,
             STORAGE_VERSION,
@@ -79,12 +87,14 @@ class ValiseStore:
             await self._store.async_save(self._data)
         else:
             self._data = data
+        await self._async_tidy_photos()
 
     async def async_remove(self) -> None:
         """Delete the file. A change still on its way cannot bring it back."""
         async with self._lock:
             self._is_removed = True
             await self._store.async_remove()
+            await self._hass.async_add_executor_job(self._photos.remove)
 
     @callback
     def info(self) -> dict[str, Any]:
@@ -162,7 +172,51 @@ class ValiseStore:
                 # Before the answer: the page then forgets its own copy.
                 await self._store.async_save(self._data)
                 self.async_notify()
+                if PHOTOS in touched:
+                    await self._async_tidy_photos()
             return kept
+
+    # Photos
+
+    async def _async_tidy_photos(self) -> None:
+        rows = {
+            photo_id: row["data"]["deletedAt"] is None
+            for photo_id, row in self._data["rows"].get(PHOTOS, {}).items()
+        }
+        try:
+            await self._hass.async_add_executor_job(self._photos.tidy, rows)
+        except OSError as err:
+            # The lists still work, and the next change tries again.
+            _LOGGER.warning("Old photos could not be deleted: %s", err.strerror)
+
+    async def async_put_photo(self, photo_id: str, data: bytes) -> None:
+        """Keep the image of a photo, which its row then announces."""
+        async with self._lock:
+            row = self._data["rows"].get(PHOTOS, {}).get(photo_id)
+            if self._is_removed or (row and row["data"]["deletedAt"] is not None):
+                raise InvalidRowError("deleted photo")
+            check_photo(data)
+            await self._async_tidy_photos()
+            await self._hass.async_add_executor_job(self._photos.write, photo_id, data)
+
+    async def async_photo(self, photo_id: str) -> bytes | None:
+        """Return the image of an active photo, or None if it is not here."""
+        if photo_id not in self.active(PHOTOS):
+            return None
+        return await self._hass.async_add_executor_job(self._photos.read, photo_id)
+
+    async def async_current_photos(self) -> dict[str, tuple[Row, bytes]]:
+        """Return the photo that the pages show for each place, by identifier."""
+        rows = sorted(
+            self.active(PHOTOS).items(),
+            key=lambda item: (item[1]["createdAt"], item[0]),
+        )
+        latest = {row["place"]: (photo_id, row) for photo_id, row in rows}
+        return {
+            photo_id: (row, data)
+            for photo_id, row in latest.values()
+            if (data := await self.async_photo(photo_id)) is not None
+        }
 
     @callback
     def async_notify(self) -> None:

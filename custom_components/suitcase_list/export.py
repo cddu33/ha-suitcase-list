@@ -3,6 +3,8 @@
 Same format as the export of the Android app: `valise-tracker-export`, version 1.
 """
 
+from base64 import b64encode
+from hashlib import sha256
 from http import HTTPStatus
 from typing import Any, Final
 
@@ -16,6 +18,7 @@ from homeassistant.util import slugify
 
 from .access import can_read
 from .const import DOMAIN, FIRST_LIST
+from .photos import check_photo
 from .schema import Row
 from .store import ValiseStore
 
@@ -27,7 +30,9 @@ LANGUAGES: Final = ("fr", "en", "de", "es", "it", "nl", "pl", "pt")
 
 
 @callback
-def build_export(store: ValiseStore, language: str) -> dict[str, Any]:
+def build_export(
+    store: ValiseStore, language: str, photos: dict[str, tuple[Row, bytes]]
+) -> dict[str, Any]:
     """Return the content of the file, without the deleted rows.
 
     A row can refer to another one that was deleted: this never leaves.
@@ -113,12 +118,27 @@ def build_export(store: ValiseStore, language: str) -> dict[str, Any]:
             }
             for key, row in store.active("reminders").items()
         ],
-        "photos": [],
+        "photos": [
+            _photo(photo_id, row, data) for photo_id, (row, data) in photos.items()
+        ],
     }
 
 
 def _known(key: str | None, rows: dict[str, Row] | set[str]) -> str | None:
     return key if key in rows else None
+
+
+def _photo(photo_id: str, row: Row, data: bytes) -> dict[str, Any]:
+    width, height = check_photo(data)
+    return {
+        "id": photo_id,
+        "place": row["place"],
+        "mimeType": "image/jpeg",
+        "width": width,
+        "height": height,
+        "sha256": sha256(data).hexdigest(),
+        "data": b64encode(data).decode(),
+    }
 
 
 class ExportView(HomeAssistantView):
@@ -144,8 +164,9 @@ class ExportView(HomeAssistantView):
         if found.name and (short_name := slugify(found.name, separator="-")):
             parts.insert(1, short_name)
         name = f"{'-'.join(parts)}.json"
+        photos = await found.store.async_current_photos()
         return web.Response(
-            body=json_bytes(build_export(found.store, hass.config.language)),
+            body=json_bytes(build_export(found.store, hass.config.language, photos)),
             content_type="application/json",
             headers={
                 "Content-Disposition": f'attachment; filename="{name}"',
