@@ -74,9 +74,37 @@ export function targetOf(name: string, known: Named): Target {
   return found ? { id: found.id, name: found.name } : { id: null, name };
 }
 
-const SUITCASE =
-  /\b(valises?|sacs?|bagages?|trolley|suitcases?|bags?|backpacks?|luggage)\b/;
-const FOR = /^(?:pour|affaires d(?:e\s|['’])|for)\s*(.+)$/iu;
+/** On a text without accents. German joins the words: "Reisekoffer". */
+const SUITCASE = new RegExp(
+  `\\b(?:${[
+    "valises?|sacs?|bagages?|trolley|suitcases?|bags?|backpacks?|luggage",
+    "[a-z]*koffers?|(?:reise|hand|sport)?taschen?|rucksack|(?:hand)?gepack",
+    "maletas?|mochilas?|bolsas?|bolsos?|equipaje|valigi[ae]|zain[oi]|bors[ae]|borsone",
+    "(?:reis|hand|sport)?tas|rugzak|handbagage|walizk[ai]|plecak|torba|malas?|sacos?",
+  ].join("|")})\\b`,
+);
+const FOR =
+  /^(?:(?:pour|affaires\s+de|for|für|sachen\s+von|para|cosas\s+de|per|cose\s+di|voor|spullen\s+van|(?<polish>dla)|coisas\s+d[eao])\s+|affaires\s+d['’]\s*)(?<name>.+)$/iu;
+/** "Pour la plage", "for the beach": about a place or a day, not a person. */
+const ARTICLE =
+  /^(?:l['’]|(?:le|la|les|une?|the|an?|der|die|das|den|dem|eine?n?|el|los|las|una|il|lo|gli|i|het|de|een|o|os|as|uma?)\s)/iu;
+
+/** The person that a title names, without the words around. */
+function ownerOf(title: string, persons: Named): Target | null {
+  const { name, polish } = FOR.exec(title)?.groups ?? {};
+  if (!name) return null;
+  const target = targetOf(name, persons);
+  if (target.id || !polish) return target;
+  // In Polish, the end of the name changes: "dla Niny" is about Nina.
+  const stem = stemOf(name);
+  const similar = persons.filter((one) => stemOf(one.name) === stem);
+  const [found] = similar;
+  return found && similar.length === 1
+    ? { id: found.id, name: found.name }
+    : target;
+}
+
+const stemOf = (name: string): string => plain(name).replace(/[aeiouy]+$/, "");
 
 function headingOf(
   name: string,
@@ -84,12 +112,14 @@ function headingOf(
 ): Pick<HeadingDraft, "meaning" | "target"> {
   const suitcase = targetOf(name, snapshot.suitcases);
   if (suitcase.id) return { meaning: "suitcase", target: suitcase };
-  const owner = FOR.exec(name)?.[1];
-  const person = targetOf(owner ?? name, snapshot.persons);
+  const owner = ownerOf(name, snapshot.persons);
+  const person = owner ?? targetOf(name, snapshot.persons);
   if (person.id) return { meaning: "person", target: person };
-  if (SUITCASE.test(plain(name)))
+  if (SUITCASE.test(plain(name))) {
     return { meaning: "suitcase", target: suitcase };
-  return { meaning: owner ? "person" : "title", target: person };
+  }
+  const isPerson = owner !== null && !ARTICLE.test(owner.name);
+  return { meaning: isPerson ? "person" : "title", target: person };
 }
 
 /** First version of what is shown before the import. */
@@ -120,12 +150,12 @@ export function withMeaning(
   meaning: Meaning,
   snapshot: Snapshot,
 ): HeadingDraft {
-  const name =
-    meaning === "person"
-      ? (FOR.exec(heading.name)?.[1] ?? heading.name)
-      : heading.name;
-  const known = meaning === "suitcase" ? snapshot.suitcases : snapshot.persons;
-  return { ...heading, meaning, target: targetOf(name, known) };
+  const { suitcases, persons } = snapshot;
+  const target =
+    meaning === "suitcase"
+      ? targetOf(heading.name, suitcases)
+      : (ownerOf(heading.name, persons) ?? targetOf(heading.name, persons));
+  return { ...heading, meaning, target };
 }
 
 const keyOf = (target: Target | null): string =>

@@ -10,15 +10,21 @@ export type Translate = (
   args?: Record<string, string | number>,
 ) => string;
 
-/** For the keys that exist twice, ending with One and Other. */
+/**
+ * For the keys that exist once for each form: `key` with One, Few, Many or Other at
+ * the end, as the rules of the language say. A language only has the forms that it
+ * needs: `t` gives back a key that it does not know, and Other is then used.
+ */
 export function plural(
   t: Translate,
   language: string,
   key: string,
   count: number,
 ): string {
-  const isOne = new Intl.PluralRules(language).select(count) === "one";
-  return t(`${key}${isOne ? "One" : "Other"}`, { count });
+  const form = new Intl.PluralRules(language).select(count);
+  const wanted = `${key}${form.charAt(0).toUpperCase()}${form.slice(1)}`;
+  const text = t(wanted, { count });
+  return text === wanted ? t(`${key}Other`, { count }) : text;
 }
 
 export const codeOf = (error: unknown): ErrorCode =>
