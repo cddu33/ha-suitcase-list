@@ -1,3 +1,10 @@
+import { de } from "./languages/de";
+import { es } from "./languages/es";
+import { it } from "./languages/it";
+import { nl } from "./languages/nl";
+import { pl } from "./languages/pl";
+import { pt } from "./languages/pt";
+
 const fr = {
   trunkPlaceTrunk: "Coffre",
   trunkPlaceCar: "Voiture",
@@ -69,8 +76,9 @@ const fr = {
     "La photo n'est pas partie. Vérifiez la connexion, puis réessayez.",
   trunkErrorNotDeleted: "La photo n'a pas été supprimée. Réessayez.",
   trunkErrorNotSaved: "Changement non enregistré. Réessayez plus tard.",
-  trunkKeepTitle: "Garder les numéros aux mêmes places ?",
-  trunkKeepBody: "Ils ne correspondront peut-être plus à la nouvelle photo.",
+  trunkKeepTitle: "Garder les numéros ?",
+  trunkKeepBody:
+    "Ils restent aux mêmes places, qui ne correspondent peut-être plus à la nouvelle photo.",
   trunkKeepPreview: "Nouvelle photo",
   trunkKeepYes: "Garder les numéros",
   trunkKeepNo: "Effacer les numéros",
@@ -78,6 +86,12 @@ const fr = {
   trunkDeleteBody:
     "C'est définitif. Le dessin prend sa place et les numéros sont gardés.",
   trunkDeleteYes: "Supprimer",
+  trunkZoomIn: "Agrandir",
+  trunkZoomOut: "Réduire",
+  trunkZoomLevel: "{percent} %",
+  trunkZoomReset: "Taille normale",
+  trunkFull: "Plein écran",
+  trunkFullExit: "Quitter le plein écran",
 };
 
 const en: typeof fr = {
@@ -148,8 +162,9 @@ const en: typeof fr = {
     "The photo was not sent. Check the connection, then try again.",
   trunkErrorNotDeleted: "The photo was not deleted. Try again.",
   trunkErrorNotSaved: "Change not saved. Try again later.",
-  trunkKeepTitle: "Keep the numbers in the same places?",
-  trunkKeepBody: "They may no longer match the new photo.",
+  trunkKeepTitle: "Keep the numbers?",
+  trunkKeepBody:
+    "They stay in the same places, which may no longer match the new photo.",
   trunkKeepPreview: "New photo",
   trunkKeepYes: "Keep the numbers",
   trunkKeepNo: "Remove the numbers",
@@ -157,7 +172,18 @@ const en: typeof fr = {
   trunkDeleteBody:
     "This cannot be undone. The drawing takes its place and the numbers are kept.",
   trunkDeleteYes: "Delete",
+  trunkZoomIn: "Zoom in",
+  trunkZoomOut: "Zoom out",
+  trunkZoomLevel: "{percent}%",
+  trunkZoomReset: "Normal size",
+  trunkFull: "Full screen",
+  trunkFullExit: "Leave full screen",
 };
 
-export const texts = { fr, en };
 export type TrunkText = keyof typeof fr;
+export type TrunkTexts = Record<TrunkText, string>;
+
+export const texts = { fr, en, de, es, it, nl, pl, pt } satisfies Record<
+  string,
+  TrunkTexts
+>;

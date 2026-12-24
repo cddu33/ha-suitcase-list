@@ -6,7 +6,6 @@ import {
   type TemplateResult,
 } from "lit";
 import { classMap } from "lit/directives/class-map.js";
-import { live } from "lit/directives/live.js";
 import { repeat } from "lit/directives/repeat.js";
 import {
   ListError,
@@ -18,6 +17,9 @@ import {
   type Snapshot,
   type Suitcase,
 } from "../../data/types";
+import "../kit/dialog";
+import type { SlDialog } from "../kit/dialog";
+import { alert, button, has, iconButton } from "../kit/ha";
 import { DRAWING_RATIO, drawings } from "./drawings";
 import {
   IDLE,
@@ -46,6 +48,7 @@ import {
 } from "./photo";
 import { styles } from "./styles";
 import type { TrunkText } from "./texts";
+import { MAX_SCALE, SCALE_STEP, Zoom } from "./zoom";
 
 type Translate = (
   key: string,
@@ -75,10 +78,15 @@ const BUSY: Record<"preparing" | "sending" | "deleting", TrunkText> = {
   deleting: "trunkPhotoDeleting",
 };
 
+const FULL =
+  "M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z";
+const FULL_EXIT =
+  "M14,14H19V16H16V19H14V14M5,14H10V19H8V16H5V14M8,5H10V10H5V8H8V5M19,8V10H14V5H16V8H19Z";
+
 /** The arrows are sent together, after this pause. */
 const KEYS_PAUSE = 600;
 /** A drag can end with a click, which is not a tap. */
-const CLICK_AFTER_DRAG = 400;
+const CLICK_AFTER_DRAG = 100;
 
 type Dialog =
   | { kind: "choose"; at: Point }
@@ -104,6 +112,7 @@ export class SlTrunk extends LitElement {
     dialog: { state: true },
     ratio: { state: true },
     announcement: { state: true },
+    isFull: { state: true },
   };
 
   declare hass?: Hass;
@@ -124,8 +133,13 @@ export class SlTrunk extends LitElement {
   /** Width / height of the photo, once it is read. */
   declare private ratio: number | null;
   declare private announcement: string;
+  /** The picture fills the screen. */
+  declare private isFull: boolean;
 
   private readonly photo = new PhotoSource(() => this.requestUpdate());
+  private readonly zoom = new Zoom(this, () => (this.drag = null));
+  /** What to do once the dialog has left the screen. */
+  private afterDialog: (() => void) | undefined;
   private listened: OpenList | undefined;
   private photoId: string | null = null;
   private order: string[] = [];
@@ -147,6 +161,7 @@ export class SlTrunk extends LitElement {
     this.dialog = null;
     this.ratio = null;
     this.announcement = "";
+    this.isFull = false;
   }
 
   override connectedCallback(): void {
@@ -158,9 +173,11 @@ export class SlTrunk extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     document.removeEventListener("keydown", this.onEscape);
+    this.leaveFull();
     this.sendNudge();
     this.closeDialog();
     this.drag = null;
+    this.zoom.reset();
     this.listen(undefined);
     this.photo.stop();
     this.photoId = null;
@@ -192,6 +209,7 @@ export class SlTrunk extends LitElement {
     if (this.drag) this.drag = null;
     else if (this.nudge) this.dropNudge();
     else if (this.mode.kind !== "idle") this.mode = IDLE;
+    else if (this.isFull) this.leaveFull();
     else return;
     event.stopPropagation();
   };
@@ -207,6 +225,7 @@ export class SlTrunk extends LitElement {
         this.busy = null;
         this.error = null;
         this.shown = undefined;
+        this.zoom.reset();
       }
       this.listen(this.list);
     }
@@ -218,7 +237,7 @@ export class SlTrunk extends LitElement {
       this.shown = this.suitcaseId;
       const placement = placementOf(snapshot, this.suitcaseId);
       if (placement) {
-        this.place = placement.place;
+        this.show(placement.place);
         this.mode = { kind: "selected", id: this.suitcaseId };
       } else if (this.canWrite) {
         this.mode = { kind: "placing", id: this.suitcaseId };
@@ -246,24 +265,22 @@ export class SlTrunk extends LitElement {
       if (id !== this.photoId) {
         this.photoId = id;
         this.ratio = null;
+        this.zoom.reset();
       }
       this.photo.show(this.list ?? null, id);
     }
   }
 
   override updated(): void {
-    const dialog = this.renderRoot.querySelector("dialog");
-    if (dialog && !dialog.open) dialog.showModal();
-    if (this.wantsFocus) {
-      const id = this.wantsFocus;
-      const marker = [
-        ...this.renderRoot.querySelectorAll<HTMLElement>(".marker"),
-      ].find((element) => element.dataset["id"] === id);
-      if (marker) {
-        this.wantsFocus = null;
-        marker.focus();
-      }
+    this.updateFull();
+    this.zoom.updated();
+    if (this.wantsFocus && this.markerOf(this.wantsFocus)) {
+      const marker = this.markerOf(this.wantsFocus);
+      this.wantsFocus = null;
+      marker?.focus();
     }
+    // The number moved with the keyboard stays in sight.
+    if (this.nudge) this.reveal(this.nudge.id);
   }
 
   // ---- Actions ----
@@ -275,6 +292,7 @@ export class SlTrunk extends LitElement {
     if (this.mode.kind === "selected") this.mode = IDLE;
     this.place = place;
     this.error = null;
+    this.zoom.reset();
   }
 
   private readonly onTabKey = (event: KeyboardEvent): void => {
@@ -292,6 +310,21 @@ export class SlTrunk extends LitElement {
         ?.focus(),
     );
   };
+
+  private markerOf(id: string): HTMLElement | undefined {
+    return [...this.renderRoot.querySelectorAll<HTMLElement>(".marker")].find(
+      (element) => element.dataset["id"] === id,
+    );
+  }
+
+  /** Only when a part of the picture is hidden: the page does not move. */
+  private reveal(id: string): void {
+    if (this.zoom.scale > 1)
+      this.markerOf(id)?.scrollIntoView({
+        block: "nearest",
+        inline: "nearest",
+      });
+  }
 
   private startPlacing(id: string): void {
     this.sendNudge();
@@ -328,7 +361,7 @@ export class SlTrunk extends LitElement {
     this.mode = IDLE;
     const message = this.t("trunkRemoved", { name: suitcase.name });
     this.announcement = message;
-    this.fire("sl-toast", {
+    this.toast({
       message,
       undo: () => {
         this.write(() => list.place(suitcase.id, place, x, y));
@@ -350,19 +383,26 @@ export class SlTrunk extends LitElement {
       return true;
     } catch (error) {
       if (!(error instanceof ListError)) throw error;
-      this.fire("sl-toast", { message: this.t("trunkErrorNotSaved") });
+      this.toast({ message: this.t("trunkErrorNotSaved") });
       return false;
     }
   }
 
+  /** The page shows it, under a picture in full screen. */
+  private toast(detail: { message: string; undo?: () => void }): void {
+    this.leaveFull();
+    this.fire("sl-toast", detail);
+  }
+
   private select(id: string): void {
     this.mode = { kind: "selected", id };
+    this.reveal(id);
   }
 
   private open(id: string): void {
     const isLoose = this.snapshot?.loose?.some((item) => item.id === id);
     this.fire("sl-navigate", {
-      path: `/${isLoose ? "items" : "suitcases"}/${id}`,
+      path: `${isLoose ? "items" : "suitcases"}/${id}`,
     });
   }
 
@@ -376,13 +416,23 @@ export class SlTrunk extends LitElement {
 
   private get box(): DOMRect | null {
     return (
-      this.renderRoot.querySelector(".picture")?.getBoundingClientRect() ?? null
+      this.renderRoot.querySelector(".sheet")?.getBoundingClientRect() ?? null
     );
   }
 
+  /** The end of a movement, which is not a tap. */
+  private isAfterMove(event: MouseEvent): boolean {
+    const end = Math.max(this.dragEndedAt, this.zoom.endedAt);
+    return event.timeStamp - end < CLICK_AFTER_DRAG;
+  }
+
   private readonly onPictureClick = (event: MouseEvent): void => {
-    if (!this.canWrite || event.timeStamp - this.dragEndedAt < CLICK_AFTER_DRAG)
+    if (!this.canWrite || this.isAfterMove(event)) return;
+    // Around the picture, in full screen.
+    if (!(event.target as Element).closest(".sheet")) {
+      if (this.mode.kind === "selected") this.mode = IDLE;
       return;
+    }
     const box = this.box;
     const at = box && toPicture(event.clientX, event.clientY, box);
     if (!at) return;
@@ -399,11 +449,7 @@ export class SlTrunk extends LitElement {
     // While placing, a number is only a part of the picture.
     if (this.mode.kind === "placing") return;
     event.stopPropagation();
-    if (
-      event.detail > 0 &&
-      event.timeStamp - this.dragEndedAt < CLICK_AFTER_DRAG
-    )
-      return;
+    if (event.detail > 0 && this.isAfterMove(event)) return;
     if (this.mode.kind === "selected" && this.mode.id === id) this.mode = IDLE;
     else this.select(id);
   }
@@ -420,10 +466,21 @@ export class SlTrunk extends LitElement {
       return;
     if (this.mode.kind === "placing") return;
     this.sendNudge();
+    // A mouse would also move the picture.
+    event.stopPropagation();
     // Follows the finger outside the number and the picture.
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     this.drag = startDrag(placement, event, box);
   }
+
+  private readonly onPictureKey = (event: KeyboardEvent): void => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "+" || event.key === "=") this.zoom.by(SCALE_STEP);
+    else if (event.key === "-") this.zoom.by(1 / SCALE_STEP);
+    else if (event.key === "0") this.zoom.by(0);
+    else return;
+    event.preventDefault();
+  };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
     const { box, drag } = this;
@@ -578,10 +635,66 @@ export class SlTrunk extends LitElement {
     this.dialog = dialog;
   }
 
-  private readonly closeDialog = (): void => {
+  /** At once: the list changed, or the screen goes away. */
+  private closeDialog(): void {
     if (this.dialog?.kind === "keep") URL.revokeObjectURL(this.dialog.preview);
     this.dialog = null;
+    this.afterDialog = undefined;
+  }
+
+  private answer(action?: () => void): void {
+    this.afterDialog = action;
+    this.renderRoot.querySelector<SlDialog>("sl-dialog")?.close();
+  }
+
+  private readonly onDialogClosed = (): void => {
+    const action = this.afterDialog;
+    this.closeDialog();
+    action?.();
   };
+
+  // ---- Full screen ----
+
+  private enterFull(): void {
+    if (this.isFull) return;
+    this.isFull = true;
+    // The back button of the phone leaves it, and stays on the page.
+    history.pushState({ ...history.state, slTrunkFull: true }, "");
+    window.addEventListener("popstate", this.onBack);
+  }
+
+  private readonly onBack = (): void => {
+    // A dialog above it has its own step.
+    if (!isFullStep()) this.leaveFull();
+  };
+
+  private leaveFull(): void {
+    if (!this.isFull) return;
+    this.isFull = false;
+    window.removeEventListener("popstate", this.onBack);
+    // Unless a link led to another page.
+    if (isFullStep()) history.back();
+  }
+
+  /**
+   * Above the whole page of Home Assistant, menus included. Not with the full
+   * screen of the browser, which an iPhone only gives to videos.
+   */
+  private updateFull(): void {
+    const stage = this.renderRoot.querySelector<HTMLElement>(".stage");
+    if (!stage || stage.hasAttribute("popover") === this.isFull) return;
+    this.zoom.reset();
+    if (this.isFull) {
+      stage.setAttribute("popover", "manual");
+      stage.showPopover();
+    } else {
+      stage.removeAttribute("popover");
+    }
+    this.requestUpdate();
+    stage
+      .querySelector<HTMLElement>(".full-button")
+      ?.focus({ preventScroll: true });
+  }
 
   // ---- Screen ----
 
@@ -594,28 +707,35 @@ export class SlTrunk extends LitElement {
     const isPhotoMissing = kind === "coming" || kind === "unreadable";
     return html`
       <div class="page">
-        ${this.renderPlaces(snapshot)}
+        <div ?inert=${this.isFull}>${this.renderPlaces(snapshot)}</div>
         <div class="columns">
           <section class="left" aria-label=${this.t(PLACE_NAMES[this.place])}>
-            ${this.renderBanner(snapshot)} ${this.renderPicture(here)}
-            ${this.renderSelected(snapshot)} ${this.renderPhotoStatus()}
+            <div class="stage">
+              ${this.renderBanner(snapshot)}
+              <div class="frame">${this.renderPicture(here)}</div>
+              ${this.renderTools()} ${this.renderSelected(snapshot)}
+              <div class="hidden" role="status">${this.announcement}</div>
+            </div>
+            ${this.renderPhotoStatus()}
             ${isPhotoMissing ? this.renderPhotoActions(snapshot) : nothing}
           </section>
-          <section class="right">${this.renderLists(snapshot, here)}</section>
+          <section class="right" ?inert=${this.isFull}>
+            ${this.renderLists(snapshot, here)}
+          </section>
           ${isPhotoMissing ? nothing : this.renderPhotoActions(snapshot)}
         </div>
-        <div class="hidden" role="status">${this.announcement}</div>
         ${this.renderDialog(snapshot)}
       </div>
     `;
   }
 
   private spinner(): TemplateResult {
-    return customElements.get("ha-spinner")
+    return has("ha-spinner")
       ? html`<ha-spinner size="small"></ha-spinner>`
       : html`<span class="spinner"></span>`;
   }
 
+  /** `name`: what a screen reader says, when the text is not enough alone. */
   private button(
     label: string,
     action: () => void,
@@ -623,28 +743,38 @@ export class SlTrunk extends LitElement {
       kind?: "main" | "danger" | "plain";
       name?: string;
       disabled?: boolean;
+      slot?: string;
     } = {},
   ): TemplateResult {
-    const { kind = "plain", name, disabled = false } = options;
-    if (customElements.get("ha-button")) {
-      return html`<ha-button
-        appearance=${kind === "plain" ? "plain" : "accent"}
-        variant=${kind === "danger" ? "danger" : "brand"}
-        aria-label=${name ?? nothing}
-        .disabled=${disabled}
-        @click=${action}
-        >${label}</ha-button
-      >`;
+    const { kind = "plain", name, disabled = false, slot } = options;
+    if (!name) {
+      return button({
+        label,
+        onClick: action,
+        look: kind === "plain" ? "plain" : "accent",
+        danger: kind === "danger",
+        disabled,
+        ...(slot && { slot }),
+      });
     }
-    return html`<button
-      type="button"
-      class="button ${kind}"
-      aria-label=${name ?? nothing}
-      ?disabled=${disabled}
-      @click=${action}
-    >
-      ${label}
-    </button>`;
+    const content = html`<span aria-hidden="true">${label}</span
+      ><span class="hidden">${name}</span>`;
+    return has("ha-button")
+      ? html`<ha-button
+          .appearance=${"plain"}
+          .variant=${"brand"}
+          .disabled=${disabled}
+          @click=${action}
+          >${content}</ha-button
+        >`
+      : html`<button
+          type="button"
+          class="button plain"
+          ?disabled=${disabled}
+          @click=${action}
+        >
+          ${content}
+        </button>`;
   }
 
   private renderPlaces(snapshot: Snapshot) {
@@ -714,25 +844,92 @@ export class SlTrunk extends LitElement {
         picture: true,
         placing: this.mode.kind === "placing",
         waiting: !isReady,
+        zoomed: this.zoom.scale > 1,
         editable: this.canWrite,
       })}
-      style="--ratio: ${ratio}"
+      style="--ratio: ${ratio}; --scale: ${this.zoom.scale}"
       role="group"
       tabindex="-1"
       aria-label=${this.t("trunkPicture", { place: this.t(PLACE_NAMES[this.place]) })}
       @click=${isReady ? this.onPictureClick : nothing}
+      @keydown=${isReady ? this.onPictureKey : nothing}
+      @wheel=${isReady ? this.zoom.onWheel : nothing}
+      @touchstart=${isReady ? this.zoom.onTouchStart : nothing}
+      @touchmove=${this.zoom.onTouchMove}
+      @touchend=${this.zoom.onTouchEnd}
+      @touchcancel=${this.zoom.onTouchEnd}
+      @pointerdown=${this.zoom.onPointerDown}
+      @pointermove=${this.zoom.onPointerMove}
+      @pointerup=${this.zoom.onPointerEnd}
+      @pointercancel=${this.zoom.onPointerEnd}
     >
-      ${this.renderBackground()}
+      <div class="sheet">
+        ${this.renderBackground()}
+        ${
+          isReady
+            ? repeat(
+                markers,
+                (placement) => placement.suitcase.id,
+                (placement) => this.renderMarker(placement),
+              )
+            : nothing
+        }
+        <span id="help" hidden>${this.t("trunkMarkerHelp")}</span>
+      </div>
+    </div>`;
+  }
+
+  private renderTools() {
+    if (!this.isPictureReady) return nothing;
+    const { scale } = this.zoom;
+    const label = this.t(this.isFull ? "trunkFullExit" : "trunkFull");
+    const path = this.isFull ? FULL_EXIT : FULL;
+    const toggle = () => (this.isFull ? this.leaveFull() : this.enterFull());
+    return html`<div class="tools">
+      ${iconButton({
+        icon: "minus",
+        label: this.t("trunkZoomOut"),
+        disabled: scale === 1,
+        onClick: () => this.zoom.by(1 / SCALE_STEP),
+      })}
+      <button
+        type="button"
+        class="level"
+        title=${this.t("trunkZoomReset")}
+        ?disabled=${scale === 1}
+        @click=${() => this.zoom.by(0)}
+      >
+        <span class="hidden">${this.t("trunkZoomReset")}, </span>${this.t(
+          "trunkZoomLevel",
+          { percent: Math.round(scale * 100) },
+        )}
+      </button>
+      ${iconButton({
+        icon: "plus",
+        label: this.t("trunkZoomIn"),
+        disabled: scale >= MAX_SCALE,
+        onClick: () => this.zoom.by(SCALE_STEP),
+      })}
       ${
-        isReady
-          ? repeat(
-              markers,
-              (placement) => placement.suitcase.id,
-              (placement) => this.renderMarker(placement),
-            )
-          : nothing
+        has("ha-icon-button")
+          ? html`<ha-icon-button
+              class="full-button"
+              .path=${path}
+              .label=${label}
+              @click=${toggle}
+            ></ha-icon-button>`
+          : html`<button
+              type="button"
+              class="icon-button full-button"
+              title=${label}
+              aria-label=${label}
+              @click=${toggle}
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d=${path} />
+              </svg>
+            </button>`
       }
-      <span id="help" hidden>${this.t("trunkMarkerHelp")}</span>
     </div>`;
   }
 
@@ -852,21 +1049,11 @@ export class SlTrunk extends LitElement {
                 >`
           }
         </span>
-        <button
-          type="button"
-          class="icon"
-          aria-label=${this.t("trunkClose")}
-          @click=${() => (this.mode = IDLE)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M6 6 18 18M18 6 6 18"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            />
-          </svg>
-        </button>
+        ${iconButton({
+          icon: "close",
+          label: this.t("trunkClose"),
+          onClick: () => (this.mode = IDLE),
+        })}
       </div>
       <div class="actions">
         ${
@@ -885,10 +1072,15 @@ export class SlTrunk extends LitElement {
     return html`
       ${
         this.error
-          ? html`<div class="error" role="alert">
-              <span>${this.t(ERRORS[this.error])}</span>
-              ${this.button(this.t("trunkClose"), () => (this.error = null))}
-            </div>`
+          ? alert({
+              type: "error",
+              text: this.t(ERRORS[this.error]),
+              action: this.button(
+                this.t("trunkClose"),
+                () => (this.error = null),
+                { slot: "action" },
+              ),
+            })
           : nothing
       }
       ${
@@ -908,7 +1100,7 @@ export class SlTrunk extends LitElement {
     return html`
       ${
         this.canWrite
-          ? html`<div class="photo-actions">
+          ? html`<div class="photo-actions" ?inert=${this.isFull}>
               ${hasPhoto ? nothing : html`<p>${this.t("trunkPhotoOffer")}</p>`}
               <div class="actions start">
                 <span class="camera-only"
@@ -974,9 +1166,11 @@ export class SlTrunk extends LitElement {
     );
     return html`
       <h2>${this.t("trunkPlaced")}</h2>
-      ${duplicates(here).map(
-        (number) =>
-          html`<p class="warning">${this.t("trunkDuplicate", { number })}</p>`,
+      ${duplicates(here).map((number) =>
+        alert({
+          type: "warning",
+          text: this.t("trunkDuplicate", { number }),
+        }),
       )}
       ${
         here.length
@@ -1065,75 +1259,74 @@ export class SlTrunk extends LitElement {
   private renderDialog(snapshot: Snapshot) {
     const { dialog } = this;
     if (!dialog) return nothing;
-    return html`<dialog
-      aria-labelledby="title"
-      @close=${this.closeDialog}
-      @click=${(event: MouseEvent) => {
-        // Outside the dialog.
-        if (event.target === event.currentTarget) this.closeDialog();
-      }}
+    const { heading, content, buttons } = this.dialogParts(dialog, snapshot);
+    return html`<sl-dialog
+      .heading=${this.t(heading)}
+      @sl-closed=${this.onDialogClosed}
     >
-      <div class="dialog">${this.renderDialogContent(dialog, snapshot)}</div>
-    </dialog>`;
+      ${content}
+      <div slot="footer" class="actions">
+        ${this.button(this.t("trunkCancel"), () => this.answer())} ${buttons}
+      </div>
+    </sl-dialog>`;
   }
 
-  private renderDialogContent(dialog: Dialog, snapshot: Snapshot) {
-    const cancel = this.button(this.t("trunkCancel"), () => this.closeDialog());
+  private dialogParts(
+    dialog: Dialog,
+    snapshot: Snapshot,
+  ): { heading: TrunkText; content: unknown; buttons: unknown } {
     switch (dialog.kind) {
       case "choose":
-        return html`<h2 id="title">${this.t("trunkChoose")}</h2>
-          <ul class="choices">
+        return {
+          heading: "trunkChoose",
+          content: html`<ul class="choices">
             ${unplaced(snapshot).map(
               ({ id, name }) =>
                 html`<li>
                   <button
                     type="button"
                     class="row"
-                    @click=${() => {
-                      this.closeDialog();
-                      this.put(id, dialog.at, true);
-                    }}
+                    @click=${() =>
+                      this.answer(() => this.put(id, dialog.at, true))}
                   >
                     <span class="text"><span class="name">${name}</span></span>
                   </button>
                 </li>`,
             )}
-          </ul>
-          <div class="actions">${cancel}</div>`;
-      case "keep": {
-        const answer = (keep: boolean) => () => {
-          this.closeDialog();
-          void this.send(dialog.photo, keep);
+          </ul>`,
+          buttons: nothing,
         };
-        return html`<h2 id="title">${this.t("trunkKeepTitle")}</h2>
-          <img
-            class="preview"
-            src=${live(dialog.preview)}
-            alt=${this.t("trunkKeepPreview")}
-          />
-          <p>${this.t("trunkKeepBody")}</p>
-          <div class="actions">
-            ${cancel} ${this.button(this.t("trunkKeepNo"), answer(false))}
-            ${this.button(this.t("trunkKeepYes"), answer(true), { kind: "main" })}
-          </div>`;
+      case "keep": {
+        const send = (keep: boolean) => () =>
+          this.answer(() => void this.send(dialog.photo, keep));
+        return {
+          heading: "trunkKeepTitle",
+          content: html`<img
+              class="preview"
+              src=${dialog.preview}
+              alt=${this.t("trunkKeepPreview")}
+            />
+            <p>${this.t("trunkKeepBody")}</p>`,
+          buttons: html`${this.button(this.t("trunkKeepNo"), send(false))}
+          ${this.button(this.t("trunkKeepYes"), send(true), { kind: "main" })}`,
+        };
       }
       case "delete":
-        return html`<h2 id="title">${this.t("trunkDeleteTitle")}</h2>
-          <p>${this.t("trunkDeleteBody")}</p>
-          <div class="actions">
-            ${cancel}
-            ${this.button(
-              this.t("trunkDeleteYes"),
-              () => {
-                this.closeDialog();
-                void this.deletePhoto();
-              },
-              { kind: "danger" },
-            )}
-          </div>`;
+        return {
+          heading: "trunkDeleteTitle",
+          content: html`<p>${this.t("trunkDeleteBody")}</p>`,
+          buttons: this.button(
+            this.t("trunkDeleteYes"),
+            () => this.answer(() => void this.deletePhoto()),
+            { kind: "danger" },
+          ),
+        };
     }
   }
 }
+
+const isFullStep = (): boolean =>
+  (history.state as { slTrunkFull?: boolean } | null)?.slTrunkFull === true;
 
 if (!customElements.get("sl-trunk")) customElements.define("sl-trunk", SlTrunk);
 
