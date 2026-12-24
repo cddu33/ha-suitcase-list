@@ -1,0 +1,142 @@
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo: a car trunk full of suitcases">
+
+# Suitcase List for Home Assistant
+
+**English** · [Français](https://github.com/cddu33/ha-suitcase-list/blob/main/README.md)
+
+**What is in which suitcase, and what is left to pack?** Prepare your luggage together, from the Home Assistant menu. Everyone sees the same lists, and they stay on your server.
+
+<p>
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png" width="200" alt="The suitcases, with what is left to pack">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png" width="200" alt="The items, with their suitcase">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png" width="200" alt="The reminders and the departure date">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png" width="200" alt="The numbered suitcases in the car trunk">
+</p>
+
+The screenshots are in French. The page is available in English, French, German, Spanish, Italian, Dutch, Polish and Portuguese.
+
+## What you can do
+
+- 🧳 **Pack**: each item has its quantity, its suitcase and its person. The page shows what is still missing.
+- 🔎 **Find**: search for "Teddy bear" and you know which bag it is in.
+- 🚗 **Load the car**: place your numbered suitcases on the drawing of the trunk, the car or the roof box.
+- 🔔 **Be reminded**: reminders arrive on your phones, for example "Fill the cooler", 15 minutes before you leave.
+- 📋 **Import a list** you already have: paste its text (from Google Keep, for example) or open a `.txt` or `.csv` file.
+- 👨‍👩‍👧 **Prepare together**: a change appears at once on the other phones.
+- 📶 **Carry on offline**: a page that is already open keeps your changes, and sends them when the connection is back.
+
+Use the page in the Home Assistant app on a phone, or in a browser. No account or outside service is needed.
+
+> **Trial version (0.2.0).** The photo of the trunk and the to-do list will come later: see [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
+
+<!-- ha-marketplace:exclude-start -->
+## Install
+
+You need Home Assistant **2026.10** or later. Make a backup first.
+
+1. Add this repository to the Home Assistant Marketplace (to HACS before version 2026.11), then install "Suitcase List":
+
+   [![Open in the Marketplace or in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-suitcase-list&category=integration)
+
+2. With HACS, restart Home Assistant. With the Marketplace, only if it asks you to.
+3. Add the integration:
+
+   [![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=suitcase_list)
+
+"Suitcase List" then appears in the menu ("Valises" if Home Assistant is in French). The settings are optional. Restart Home Assistant after each update.
+
+> **Did you have version 0.1?** The integration was then called "Valises" (`valise_tracker`). Remove it, then add "Suitcase List": what you had entered is not carried over.
+
+<details>
+<summary>If the buttons do not work, or without the Marketplace</summary>
+
+- **In the Marketplace** (Home Assistant 2026.11 or later): **Settings → Marketplace**, then add the repository `https://github.com/cddu33/ha-suitcase-list`, type **Integration**. Home Assistant first asks you to connect a GitHub account.
+- **In HACS** (Home Assistant 2026.10): menu ⋮ → **Custom repositories**, repository `https://github.com/cddu33/ha-suitcase-list`, type **Integration**. Then open "Suitcase List" and choose **Download**.
+- **Without either**: copy the folder `custom_components/suitcase_list` of this repository into the `custom_components` folder of your configuration (create it if it does not exist).
+- **To add the integration**: **Settings → Devices & services → Add integration → Suitcase List**.
+
+</details>
+<!-- ha-marketplace:exclude-end -->
+
+## Reminders and notifications
+
+In the page: **Settings → Reminders**. Enter the departure date, then add reminders at a set time or before you leave.
+
+Home Assistant sends them to the phones that have its app, even when the page is closed. Two buttons work without opening it:
+
+- **Done**: the reminder is finished for everyone.
+- **In 15 min**: it will ring again, on all the phones.
+
+The time is that of Home Assistant. If Home Assistant was stopped at that moment, the reminder is sent when it is back, up to one hour late.
+
+## Options
+
+**Settings → Devices & services → Suitcase List**, then the gear:
+
+| Option | Effect |
+|---|---|
+| Phones to notify | Those that receive the reminders. Empty: all of them |
+| Name in the menu | Empty: "Valises" in French, "Suitcase List" in the other languages |
+| Manage rights for each user | Off: everyone sees and changes the lists |
+| Can edit | With rights on: these people see and change the lists |
+| Can only read | With rights on: these people see the lists and receive the reminders, but change nothing |
+
+## Sensors
+
+| Sensor | Value |
+|---|---|
+| Remaining to pack | Number of pieces |
+| Progress | In % |
+| Departure | Date and time |
+
+Example of an automation: at 8 pm on the day before, say what is left. Check the names of the sensors and of the phone on your side.
+
+```yaml
+triggers:
+  - trigger: time
+    at: "20:00:00"
+conditions:
+  - condition: template
+    value_template: >
+      {% set departure = states('sensor.suitcase_list_departure') | as_datetime(none) %}
+      {{ departure is not none
+         and (departure | as_local).date() == (now() + timedelta(days=1)).date()
+         and states('sensor.suitcase_list_remaining_to_pack') | int(0) > 0 }}
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: Leaving tomorrow
+      message: >
+        {{ states('sensor.suitcase_list_remaining_to_pack') }} pieces are still to be packed.
+```
+
+## Import and export
+
+**From the Android app Valise Tracker** (version 1.4.0 or later)
+
+1. In the app: **Settings → Export all data**. Choose where to save the file.
+2. In the Home Assistant page, on the same phone: **Settings → Bring in the lists from the phone**, then choose this file. A preview is shown before anything is written.
+
+Everything is carried over, except the photo of the trunk and the personal reminders. Your current lists stay, and doing it again creates no duplicates. If you later bring in a new export, it replaces what you had changed in Home Assistant before that export was made.
+
+**From Home Assistant**: **Settings → Export all data**. This file can be brought in the same way, here or in another Home Assistant, but not in the Android app.
+
+These files contain first names and are not encrypted: do not share them.
+
+## Good to know
+
+- **Who has access?** All the users of this Home Assistant see and change the same lists, unless you turn on the rights for each user. In that case, administrators can do everything, and a person you did not choose has no access: no lists, no export, no reminders. The page can still be in their menu, and the sensors stay visible to everyone.
+- **Where is the data?** In the `.storage` folder of your configuration, so in the Home Assistant backups. Removing the integration keeps it.
+- **Without a connection**, a page that is already open still works, but it cannot be opened.
+- **Two changes on the same line**: the most recent one wins.
+- **A problem?** [Report it here](https://github.com/cddu33/ha-suitcase-list/issues).
+
+## Development
+
+```sh
+scripts/setup_tests
+python -m pytest
+ruff check . && ruff format .
+```
+
+The page (`custom_components/suitcase_list/frontend/app`) is compiled from the repository of the app, which is not public, with its script `tool/build_ha.sh`. Do not edit it by hand. `panel.js` and this page talk to each other directly: change them together, and increase `PROTOCOL` on both sides if the commands change.
