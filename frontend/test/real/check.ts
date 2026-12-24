@@ -18,7 +18,7 @@ import type {
   ListError,
   OpenList,
 } from "../../src/data/types";
-import { FakeStorage } from "../data/fake-server";
+import { FakeStorage } from "../helpers/server";
 
 const url = process.env.HA_URL ?? "";
 const LIMIT = 90_000;

@@ -2,8 +2,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { readExport } from "../../src/transfer/file";
 import { isLocalTime } from "../../src/transfer/schema";
-import { FakeList } from "./fake";
-import { exportedFile, id, jpeg, toBytes } from "./samples";
+import { exportedFile, id, jpeg, toBytes } from "../helpers/samples";
 
 type Json = Record<string, any>;
 let file: Json;
@@ -140,68 +139,4 @@ test("dates exist", () => {
       isLocalTime,
     ),
   ).toBe(false);
-});
-
-describe("bringing it in", () => {
-  let list: FakeList;
-  beforeEach(() => {
-    list = new FakeList();
-  });
-  const bringIn = async (dryRun = false) => {
-    const { rows, exportedAt } = await read();
-    return list.importRows(rows, exportedAt, dryRun);
-  };
-
-  test("twice creates nothing the second time", async () => {
-    expect(await bringIn(true)).toMatchObject({ newThings: 5 });
-    expect(list.rows.size).toBe(0);
-    await bringIn();
-    expect(list.item("Pull")).toMatchObject({
-      packedQuantity: 1,
-      owner: { name: "Léa" },
-    });
-    expect(await bringIn()).toEqual({ added: 0, changed: 0, newThings: 0 });
-  });
-
-  test("keeps what changed here since, and replaces what is older", async () => {
-    await bringIn();
-    const pull = list.rows.get(`items ${id(3)}`)!;
-    pull["plannedQuantity"] = 9;
-    pull.updatedAt -= 1000;
-    pull.createdAt -= 1000;
-    const bag = list.rows.get(`suitcases ${id(2)}`)!;
-    bag["name"] = "Nouveau nom";
-    bag.updatedAt += 1000;
-    expect(await bringIn()).toEqual({ added: 0, changed: 1, newThings: 0 });
-    expect(list.item("Pull")?.plannedQuantity).toBe(2);
-    expect(list.snapshot.suitcases[0]?.name).toBe("Nouveau nom");
-  });
-
-  test("what was deleted comes back, not what was only unpacked", async () => {
-    await bringIn();
-    list.pack(id(3), id(2), 0);
-    expect(await bringIn()).toMatchObject({ added: 0 });
-    list.deleteItem(id(3));
-    const deletedAt = list.rows.get(`items ${id(3)}`)!.updatedAt;
-    expect(await bringIn()).toMatchObject({ newThings: 1 });
-    expect(list.item("Pull")?.packedQuantity).toBe(1);
-    expect(list.rows.get(`items ${id(3)}`)!.updatedAt).toBeGreaterThan(
-      deletedAt,
-    );
-  });
-
-  test("a row that names a missing one never leaves half a link", async () => {
-    file["persons"] = [];
-    file["suitcases"] = [];
-    await bringIn();
-    expect(list.item("Pull")).toMatchObject({ owner: null, packed: [] });
-    expect(list.rows.get(`items ${id(3)}`)).toMatchObject({ ownerId: null });
-    expect(list.rows.has(`trunkPlacements ${id(2)}`)).toBe(false);
-  });
-
-  test("a date in the future becomes now", async () => {
-    file["exportedAt"] = "2090-01-01T00:00:00.000Z";
-    await bringIn();
-    expect(list.rows.get(`items ${id(3)}`)!.updatedAt).toBe(list.now);
-  });
 });

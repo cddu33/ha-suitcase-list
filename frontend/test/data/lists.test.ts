@@ -1,32 +1,11 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { BrowserStore } from "../../src/data/browser-store";
-import { SyncedLists } from "../../src/data/lists";
-import { FakeConnection, FakeServer, FakeStorage, FIRST } from "./fake-server";
+import { expect, it, vi } from "vitest";
+import { settle, World } from "../helpers/pages";
+import { FIRST } from "../helpers/server";
 
-let server: FakeServer;
-let connection: FakeConnection;
-let storage: FakeStorage;
-let lists: SyncedLists;
-
-beforeEach(() => {
-  vi.useFakeTimers();
-  server = new FakeServer();
-  connection = new FakeConnection(server);
-  storage = new FakeStorage();
-  lists = new SyncedLists(connection.hass("lea"), {
-    store: new BrowserStore(storage),
-    reduce: () => Promise.reject(new Error("no photo here")),
-  });
-});
-
-afterEach(() => {
-  lists.stop();
-  vi.useRealTimers();
-});
-
-const settle = () => vi.advanceTimersByTimeAsync(1);
+const world = new World();
 
 it("follows the lists, their names and their rights", async () => {
+  const { lists } = world.openLists();
   expect(lists.all).toBeNull();
   await lists.start();
   expect(lists.all).toEqual([
@@ -70,6 +49,7 @@ it("follows the lists, their names and their rights", async () => {
 });
 
 it("keeps the changes of each list apart", async () => {
+  const { lists, connection, storage } = world.openLists();
   await lists.start();
   const id = await lists.create("Ski", false);
   const [first, second] = [lists.open(FIRST), lists.open(id)];
@@ -86,25 +66,26 @@ it("keeps the changes of each list apart", async () => {
   first.stop();
   second.stop();
   expect(storage.pending).toHaveLength(2);
-  server.lists.get(id)!.canRead = false;
+  world.server.lists.get(id)!.canRead = false;
   connection.restore();
   await settle();
   expect(storage.pending).toEqual([expect.stringContaining(FIRST)]);
 });
 
 it("hears about the lists again after an interruption", async () => {
-  server.isLoaded = false;
+  const { lists, connection } = world.openLists();
+  world.server.isLoaded = false;
   await lists.start();
   expect(lists.all).toBeNull();
-  server.isLoaded = true;
+  world.server.isLoaded = true;
   await vi.advanceTimersByTimeAsync(1_000);
   expect(lists.all).toHaveLength(1);
   connection.drop();
-  server.addList("0".repeat(32), "Mer");
+  world.server.addList("0".repeat(32), "Mer");
   connection.restore();
   await settle();
   expect(lists.all).toHaveLength(2);
-  expect(server.listeners.size).toBe(1);
+  expect(world.server.listeners.size).toBe(1);
   await vi.advanceTimersByTimeAsync(5 * 60_000);
-  expect(server.listeners.size).toBe(1);
+  expect(world.server.listeners.size).toBe(1);
 });

@@ -11,6 +11,7 @@
     "watch": "node scripts/build.js --watch",
     "test": "vitest run",
     "check": "tsc && eslint . && prettier --check .",
+    "ci": "npm run check && npm test && npm run build && node scripts/check-build.js",
     "format": "prettier --write ."
   },
   "dependencies": {
