@@ -9,5 +9,35 @@
     "abort": {
       "single_instance_allowed": "Already configured. Only a single configuration possible."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Valises options",
+        "data": {
+          "notify_devices": "Phones to notify",
+          "sidebar_title": "Name in the menu",
+          "admin_only": "Only for administrators"
+        },
+        "data_description": {
+          "notify_devices": "Phones with the Home Assistant app that receive the reminders. Leave empty for all of them.",
+          "admin_only": "The other users no longer see the page and can no longer read or change the lists."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Remaining to pack",
+        "unit_of_measurement": "pieces"
+      },
+      "progress": {
+        "name": "Progress"
+      },
+      "departure": {
+        "name": "Departure"
+      }
+    }
   }
 }

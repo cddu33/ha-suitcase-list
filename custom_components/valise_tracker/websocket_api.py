@@ -1,4 +1,4 @@
-"""Commands of the page. Home Assistant already checked who is asking."""
+"""Commands of the page, for the users that the options accept."""
 
 from typing import Any
 
@@ -7,6 +7,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 
+from .access import can_use
 from .const import DOMAIN, PROTOCOL
 from .schema import COLLECTIONS, InvalidRowError
 from .store import Record, ValiseStore
@@ -24,10 +25,15 @@ def async_register(hass: HomeAssistant) -> None:
 def _store(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
 ) -> ValiseStore | None:
-    """Return the data, or answer that the integration is not loaded."""
+    """Return the data, or answer why the user cannot have it."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     if not entries:
         connection.send_error(msg["id"], "not_loaded", "Valises is not loaded")
+        return None
+    if not can_use(entries[0], connection.user):
+        connection.send_error(
+            msg["id"], websocket_api.ERR_UNAUTHORIZED, "Only for administrators"
+        )
         return None
     return entries[0].runtime_data
 
@@ -58,10 +64,13 @@ def ws_subscribe(
     """Send the state of the data now, then after each change."""
     if (store := _store(hass, connection, msg)) is None:
         return
+    entry = hass.config_entries.async_loaded_entries(DOMAIN)[0]
 
     @callback
     def send() -> None:
-        connection.send_event(msg["id"], store.info())
+        # The options may have changed since.
+        if can_use(entry, connection.user):
+            connection.send_event(msg["id"], store.info())
 
     connection.subscriptions[msg["id"]] = store.async_listen(send)
     connection.send_result(msg["id"])

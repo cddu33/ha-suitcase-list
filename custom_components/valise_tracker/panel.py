@@ -5,9 +5,17 @@ from pathlib import Path
 
 from homeassistant.components import frontend, panel_custom
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
-from .const import PANEL_ELEMENT, PANEL_URL, STATIC_URL
+from .const import (
+    CONF_ADMIN_ONLY,
+    CONF_SIDEBAR_TITLE,
+    DEFAULT_SIDEBAR_TITLE,
+    PANEL_ELEMENT,
+    PANEL_URL,
+    STATIC_URL,
+)
 
 FRONTEND = Path(__file__).parent / "frontend"
 
@@ -30,16 +38,17 @@ async def async_serve_files(hass: HomeAssistant) -> str:
     return url
 
 
-async def async_add_panel(hass: HomeAssistant, url: str) -> None:
-    """Add the entry to the menu, for every user."""
+async def async_add_panel(hass: HomeAssistant, entry: ConfigEntry, url: str) -> None:
+    """Add the entry to the menu, as the options ask."""
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_URL,
         webcomponent_name=PANEL_ELEMENT,
-        sidebar_title="Valises",
+        sidebar_title=entry.options.get(CONF_SIDEBAR_TITLE, DEFAULT_SIDEBAR_TITLE),
         sidebar_icon="mdi:bag-suitcase",
         module_url=f"{url}/panel.js",
         config={"app_url": f"{url}/app/index.html"},
+        require_admin=entry.options.get(CONF_ADMIN_ONLY, False),
         # The page of the app goes to the edges of the screen.
         embed_iframe=False,
         # Otherwise Home Assistant adds the margins that panel.js already adds.

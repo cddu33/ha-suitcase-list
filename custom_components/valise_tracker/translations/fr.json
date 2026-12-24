@@ -9,5 +9,35 @@
     "abort": {
       "single_instance_allowed": "Déjà configuré. Une seule configuration est possible."
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options de Valises",
+        "data": {
+          "notify_devices": "Téléphones à prévenir",
+          "sidebar_title": "Nom dans le menu",
+          "admin_only": "Réserver aux administrateurs"
+        },
+        "data_description": {
+          "notify_devices": "Téléphones avec l'application Home Assistant qui reçoivent les rappels. Laissez vide pour tous les choisir.",
+          "admin_only": "Les autres utilisateurs ne voient plus la page, et ne peuvent plus lire ni modifier les listes."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Reste à ranger",
+        "unit_of_measurement": "pièces"
+      },
+      "progress": {
+        "name": "Progression"
+      },
+      "departure": {
+        "name": "Départ"
+      }
+    }
   }
 }

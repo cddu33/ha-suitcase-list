@@ -1,0 +1,15 @@
+{
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "default": "mdi:bag-suitcase-outline"
+      },
+      "progress": {
+        "default": "mdi:progress-check"
+      },
+      "departure": {
+        "default": "mdi:calendar-clock"
+      }
+    }
+  }
+}

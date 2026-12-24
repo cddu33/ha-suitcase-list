@@ -11,3 +11,10 @@ PROTOCOL: Final = 1
 PANEL_URL: Final = "valises"
 PANEL_ELEMENT: Final = "valise-tracker-panel"
 STATIC_URL: Final = "/valise_tracker_static"
+
+# Options of the integration.
+CONF_NOTIFY_DEVICES: Final = "notify_devices"
+CONF_ADMIN_ONLY: Final = "admin_only"
+CONF_SIDEBAR_TITLE: Final = "sidebar_title"
+
+DEFAULT_SIDEBAR_TITLE: Final = "Valises"
