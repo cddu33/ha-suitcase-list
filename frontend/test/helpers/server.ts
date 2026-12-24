@@ -70,6 +70,7 @@ const FIELDS: Record<
     isDone: (v) => typeof v === "boolean",
   },
   reminderItems: {},
+  reminderUsers: {},
 };
 
 const STAMP = ["createdAt", "updatedAt", "deviceId", "deletedAt"];
@@ -80,8 +81,11 @@ function refuse(message: string): never {
 
 function checkRow(collection: Collection, id: string, row: Row): void {
   const parts = id.split("_");
-  const count =
-    collection === "itemSuitcases" || collection === "reminderItems" ? 2 : 1;
+  const count = ["itemSuitcases", "reminderItems", "reminderUsers"].includes(
+    collection,
+  )
+    ? 2
+    : 1;
   const isId =
     collection === "departures"
       ? id === "departure"

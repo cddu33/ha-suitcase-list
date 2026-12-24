@@ -1,5 +1,11 @@
 import type { Replica } from "./replica";
-import { DEPARTURE, isOnlyIfMissing, partsOf, PLACES } from "./rows";
+import {
+  DEPARTURE,
+  isOnlyIfMissing,
+  partsOf,
+  userOfUuid,
+  PLACES,
+} from "./rows";
 import type {
   Item,
   Person,
@@ -101,12 +107,8 @@ function remindersOf(
   departure: string | null,
   compare: Compare,
 ): Reminder[] {
-  const linked = new Map<string, Set<string>>();
-  for (const link of replica.active("reminderItems").keys()) {
-    const [reminderId, itemId] = partsOf(link);
-    const found = linked.get(reminderId) ?? new Set();
-    linked.set(reminderId, found.add(itemId));
-  }
+  const linked = linksOf(replica, "reminderItems");
+  const users = linksOf(replica, "reminderUsers");
   const reminders = [...replica.active("reminders")].map(
     ([id, row]): Reminder => ({
       id,
@@ -116,6 +118,7 @@ function remindersOf(
       isDone: row.isDone,
       onlyIfMissing: isOnlyIfMissing(id),
       items: items.filter((item) => linked.get(id)?.has(item.id)),
+      userIds: [...(users.get(id) ?? [])].map(userOfUuid),
     }),
   );
   // The order in which they ring; without departure, the earliest ones first too.
@@ -131,6 +134,18 @@ function remindersOf(
 }
 
 /** Only to sort: ignores the changes of the clocks. */
+function linksOf(
+  replica: Replica,
+  collection: "reminderItems" | "reminderUsers",
+): Map<string, Set<string>> {
+  const links = new Map<string, Set<string>>();
+  for (const link of replica.active(collection).keys()) {
+    const [id, other] = partsOf(link);
+    links.set(id, (links.get(id) ?? new Set()).add(other));
+  }
+  return links;
+}
+
 function timeOf(reminder: Reminder, departure: string | null): number {
   if (reminder.scheduledAt !== null) {
     return Date.parse(`${reminder.scheduledAt}Z`);

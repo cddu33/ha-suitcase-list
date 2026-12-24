@@ -205,6 +205,11 @@ export const es: Record<keyof typeof en, Text> = {
     "En ese momento se comprueba toda la lista. Si todo está guardado, el recordatorio no suena.",
   reminderOnlyIfMissingItems:
     "Solo se comprueban los objetos elegidos. Si están guardados, el recordatorio no suena.",
+  reminderWho: "A quién avisar",
+  reminderEverybody: "Todos",
+  reminderWhoHint:
+    "En sus teléfonos. Si ninguna de estas personas tiene un teléfono vinculado o acceso a la lista, se avisa a todos.",
+  reminderFor: "Para {names}",
   reminderWhen: "Cuándo",
   reminderFixed: "En una fecha y a una hora",
   reminderRelative: "Antes de salir",

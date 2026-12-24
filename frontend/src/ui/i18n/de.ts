@@ -210,6 +210,11 @@ export const de: Record<keyof typeof en, Text> = {
     "Zu diesem Zeitpunkt wird die ganze Liste geprüft. Ist alles eingepackt, klingelt die Erinnerung nicht.",
   reminderOnlyIfMissingItems:
     "Nur die gewählten Gegenstände werden geprüft. Sind sie eingepackt, klingelt die Erinnerung nicht.",
+  reminderWho: "Wer wird benachrichtigt",
+  reminderEverybody: "Alle",
+  reminderWhoHint:
+    "Auf ihren Handys. Hat niemand davon ein verbundenes Handy oder Zugriff auf die Liste, werden alle benachrichtigt.",
+  reminderFor: "Für {names}",
   reminderWhen: "Wann",
   reminderFixed: "An einem Datum zu einer Uhrzeit",
   reminderRelative: "Vor der Abfahrt",

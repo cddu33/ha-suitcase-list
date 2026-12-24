@@ -33,6 +33,7 @@ REMINDER = {
         row("departures", "departure", leavesAt=None, deletedAt=1000),
         row("reminders", uid(1), **REMINDER),
         row("reminderItems", f"{uid(1)}_{uid(2)}"),
+        row("reminderUsers", f"{uid(1)}_{uid(2)}"),
     ],
 )
 def test_accepted(record: dict[str, Any]) -> None:

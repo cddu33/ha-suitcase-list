@@ -65,7 +65,9 @@ In the page, tab **Reminders**: enter the departure date, then add reminders at 
 Home Assistant sends them to the phones that have its app, even when the page is closed. Two buttons work without opening it:
 
 - **Done**: the reminder is finished for everyone.
-- **In 15 min**: it will ring again, on all the phones.
+- **In 15 min**: it will ring again, on the same phones.
+
+**Who is notified**: everyone, or only the persons of Home Assistant you choose in the reminder. A person is offered if they are linked to an account (**Settings → People**), and their phone must be signed in with that account. If none of the chosen persons has a linked phone or access to the list, everyone is notified.
 
 **If something is missing**: each list starts with a reminder that checks the whole list 30 minutes before the departure. If something is still to pack, it rings and names it; if everything is packed, it does not ring. You can change its time or delete it. It needs a departure date. To add another one, turn on "Only if something is still to pack" in the reminder.
 
@@ -129,7 +131,7 @@ actions:
 
 In the page, menu ⋮ → **Import and export**.
 
-**Export all data** creates a file with everything in the open list, including the photo. **Bring in an exported file** reads it back, here or in another Home Assistant, after a preview.
+**Export all data** creates a file with everything in the open list, including the photo, but not who the reminders notify. **Bring in an exported file** reads it back, here or in another Home Assistant, after a preview.
 
 Your current lists stay, and doing it again creates no duplicates. A more recent export replaces what you had changed before it was made. If you already have a photo of the trunk, it is kept.
 

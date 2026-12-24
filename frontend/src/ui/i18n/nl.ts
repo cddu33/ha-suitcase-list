@@ -202,6 +202,11 @@ export const nl: Record<keyof typeof en, Text> = {
     "Op dat moment wordt de hele lijst gecontroleerd. Is alles ingepakt, dan gaat de herinnering niet af.",
   reminderOnlyIfMissingItems:
     "Alleen de gekozen spullen worden gecontroleerd. Zijn ze ingepakt, dan gaat de herinnering niet af.",
+  reminderWho: "Wie krijgt een melding",
+  reminderEverybody: "Iedereen",
+  reminderWhoHint:
+    "Op hun telefoons. Heeft niemand van hen een gekoppelde telefoon of toegang tot de lijst, dan krijgt iedereen een melding.",
+  reminderFor: "Voor {names}",
   reminderWhen: "Wanneer",
   reminderFixed: "Op een datum en tijd",
   reminderRelative: "Voor vertrek",

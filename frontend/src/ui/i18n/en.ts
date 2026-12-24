@@ -197,6 +197,11 @@ export const en = {
     "The whole list is checked at that time. If everything is packed, the reminder does not ring.",
   reminderOnlyIfMissingItems:
     "Only the chosen items are checked. If they are packed, the reminder does not ring.",
+  reminderWho: "Who to notify",
+  reminderEverybody: "Everyone",
+  reminderWhoHint:
+    "On their phones. If none of them has a linked phone or access to the list, everyone is notified.",
+  reminderFor: "For {names}",
   reminderWhen: "When",
   reminderFixed: "On a date and at a time",
   reminderRelative: "Before departure",

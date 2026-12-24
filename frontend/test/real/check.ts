@@ -188,6 +188,7 @@ try {
       minutesBeforeDeparture: null,
       onlyIfMissing: false,
       itemIds: [sweater],
+      userIds: [],
     });
     await until("sent", isSent(mine));
     await until("received", () => theirs.snapshot?.departure != null);
@@ -202,6 +203,7 @@ try {
     const id = mine.saveReminder({
       ...known,
       itemIds: [sweater],
+      userIds: [],
       onlyIfMissing: true,
     });
     assert.equal(id[14], "8");

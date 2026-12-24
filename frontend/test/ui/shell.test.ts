@@ -15,7 +15,7 @@ const hass = {
   config: { time_zone: "UTC" },
   user: { id: "a", is_admin: true },
   states: {
-    "person.zoe": { attributes: { friendly_name: "Zoé" } },
+    "person.zoe": { attributes: { friendly_name: "Zoé", user_id: "z" } },
     "person.lea": {
       attributes: { friendly_name: "léa ", entity_picture: "/lea.png" },
     },
@@ -105,4 +105,29 @@ it("adds persons of Home Assistant that the list does not have", async () => {
   buttonNamed("Add")!.click();
   await vi.waitFor(() => expect(names()).toContain("Zoé"));
   expect(names()).not.toContain("Max");
+});
+
+it("lets choose who is reminded", async () => {
+  show("reminders");
+  await vi.waitFor(() => expect(buttonNamed("Reminder")).toBeDefined());
+  buttonNamed("Reminder")!.click();
+  await vi.waitFor(() => expect(buttonNamed("Everyone")).toBeDefined());
+  const isChosen = (name: string) =>
+    buttonNamed(name)!.getAttribute("aria-pressed") === "true";
+  expect(isChosen("Everyone")).toBe(true);
+  // Does not log in, hence has no phone.
+  expect(buttonNamed("Max")).toBeUndefined();
+
+  buttonNamed("Zoé")!.click();
+  await vi.waitFor(() => expect(isChosen("Zoé")).toBe(true));
+  expect(isChosen("Everyone")).toBe(false);
+  const label = all("sl-reminder-dialog input")[0] ?? all("input")[0]!;
+  (label as HTMLInputElement).value = "Passports";
+  label.dispatchEvent(new Event("input"));
+  buttonNamed("Add")!.click();
+  await vi.waitFor(() =>
+    expect(all(".secondary").map((one) => one.textContent)).toContain(
+      "For Zoé",
+    ),
+  );
 });

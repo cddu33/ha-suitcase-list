@@ -355,6 +355,8 @@ export class SyncedList extends EventTarget implements OpenList {
     this.#cursors.clear();
     const all: Rows = emptyRows();
     for (const collection of COLLECTIONS) {
+      // Empty; or not known yet by a server that was updated but not restarted.
+      if (info.changes[collection] === undefined) continue;
       const rows = await this.#fetch(collection, null);
       const found = all[collection] as Map<string, Row>;
       for (const [id, row] of Object.entries(rows)) found.set(id, row);

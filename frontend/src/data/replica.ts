@@ -23,6 +23,7 @@ export function emptyRows(): Rows {
     departures: new Map(),
     reminders: new Map(),
     reminderItems: new Map(),
+    reminderUsers: new Map(),
   };
 }
 

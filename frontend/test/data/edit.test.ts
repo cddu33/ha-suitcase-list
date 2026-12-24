@@ -196,6 +196,23 @@ describe("reminders", () => {
     ]);
   });
 
+  it("keeps the users to remind, also after an undo", async () => {
+    const { list } = await world.openPage();
+    const [lea, tom] = ["a", "b"].map((digit) => digit.repeat(32)) as [
+      string,
+      string,
+    ];
+    const draft = reminderDraft({ userIds: [lea, tom] });
+    const id = list.saveReminder(draft);
+    list.saveReminder({ ...draft, id, userIds: [tom] });
+    const undo = list.deleteReminder(id);
+    undo();
+    await settle();
+    expect(list.pending).toBe(0);
+    const { list: other } = await world.openPage();
+    expect(other.snapshot?.reminders).toMatchObject([{ id, userIds: [tom] }]);
+  });
+
   it("sorts them as they ring", async () => {
     const { list } = await world.openPage();
     list.saveReminder(reminderDraft({ label: "B" }));

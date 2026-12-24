@@ -90,6 +90,7 @@ function example(): Snapshot {
     id: newId(),
     label,
     scheduledAt: null,
+    userIds: [],
     minutesBeforeDeparture: minutes,
     isDone: false,
     onlyIfMissing: false,

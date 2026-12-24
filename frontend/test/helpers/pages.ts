@@ -105,5 +105,6 @@ export const reminderDraft = (
   minutesBeforeDeparture: 60,
   onlyIfMissing: false,
   itemIds: [],
+  userIds: [],
   ...values,
 });

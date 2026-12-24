@@ -75,6 +75,8 @@ class Phone(NamedTuple):
 
     # Action of the domain `notify`.
     service: str
+    # Empty: not known.
+    user_id: str
     can_read: bool
     can_write: bool
 
@@ -494,10 +496,24 @@ class ReminderSender:
                     "message": message,
                     "data": {**data, "actions": actions} if phone.can_write else data,
                 }
-                for phone in await self._async_phones()
-                if phone.can_read
+                for phone in await self._async_recipients(reminder_id)
             }
         )
+
+    async def _async_recipients(self, reminder_id: str) -> list[Phone]:
+        """Return the phones of the chosen users, or all of them.
+
+        Also all of them if the chosen users have no phone, or lost their access:
+        a reminder that nobody receives would be worse.
+        """
+        phones = [phone for phone in await self._async_phones() if phone.can_read]
+        links = (link_id.split("_") for link_id in self._rows.active("reminderUsers"))
+        chosen = {
+            user_id.replace("-", "")
+            for owner_id, user_id in links
+            if owner_id == reminder_id
+        }
+        return [phone for phone in phones if phone.user_id in chosen] or phones
 
     async def _async_clear(self, reminder_id: str) -> None:
         order = {
@@ -629,6 +645,7 @@ class ReminderSender:
                 phones.append(
                     Phone(
                         service,
+                        user.id if user else "",
                         can_read(self._entry, user, self.access),
                         can_write(self._entry, user, self.access),
                     )

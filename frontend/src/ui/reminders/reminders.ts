@@ -6,6 +6,7 @@ import { button, card, checkbox, icon, menu } from "../kit/ha";
 import { styles } from "../kit/styles";
 import { reminderTitle } from "../parts";
 import { Screen } from "../screen";
+import { haPersons } from "../people/ha-persons";
 import "./departure-dialog";
 import { describeDelay, momentOf } from "./moments";
 import "./reminder-dialog";
@@ -124,10 +125,14 @@ export class SlReminders extends Screen {
     const title = reminderTitle(t, reminder);
     const moment = momentOf(reminder, this.data.departure);
     const minutes = reminder.minutesBeforeDeparture;
+    const users = haPersons(this.hass)
+      .filter(({ userId }) => userId && reminder.userIds.includes(userId))
+      .map(({ name }) => name);
     const lines = [
       moment && formatMoment(this.hass, moment),
       minutes !== null && describeDelay(t, minutes),
       reminder.onlyIfMissing && t("reminderIfMissing"),
+      users.length > 0 && t("reminderFor", { names: users.join(", ") }),
     ].filter((line) => typeof line === "string");
     const content = html`<span class="text ${reminder.isDone ? "muted" : ""}">
       <span class="name">${title}</span>

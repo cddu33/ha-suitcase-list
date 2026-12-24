@@ -7,6 +7,7 @@ import "../kit/dialog";
 import type { SlDialog } from "../kit/dialog";
 import { button, chip, iconButton, select, textField, toggle } from "../kit/ha";
 import { styles } from "../kit/styles";
+import { haPersons } from "../people/ha-persons";
 import { momentOf, splitDelay, type Unit, UNITS } from "./moments";
 
 const SUGGESTIONS = [
@@ -27,6 +28,7 @@ interface Form {
   unit: Unit;
   onlyIfMissing: boolean;
   itemIds: string[];
+  userIds: string[];
 }
 
 /** Adds a reminder, or changes `reminder`. */
@@ -56,6 +58,7 @@ export class SlReminderDialog extends LitElement {
       unit,
       onlyIfMissing: reminder?.onlyIfMissing ?? false,
       itemIds: reminder?.items.map((item) => item.id) ?? [],
+      userIds: reminder?.userIds ?? [],
     };
   }
 
@@ -98,6 +101,7 @@ export class SlReminderDialog extends LitElement {
         minutesBeforeDeparture: form.isRelative ? this.minutes : null,
         onlyIfMissing: form.onlyIfMissing,
         itemIds: form.itemIds,
+        userIds: form.userIds,
       });
       this.dialog.close();
     } catch {
@@ -148,7 +152,7 @@ export class SlReminderDialog extends LitElement {
           checked: form.onlyIfMissing,
           onChange: (onlyIfMissing) => this.change({ onlyIfMissing }),
         })}
-        ${this.renderWhen(errors.when)}
+        ${this.renderWhen(errors.when)} ${this.renderUsers()}
       </div>
       <div slot="footer" class="footer">
         ${
@@ -204,6 +208,42 @@ export class SlReminderDialog extends LitElement {
               })),
               onChange: (id) => this.change({ itemIds: [...itemIds, id] }),
             })
+          : nothing
+      }
+    </div>`;
+  }
+
+  /** Whose phones ring: the persons of Home Assistant that can log in. */
+  private renderUsers() {
+    const { t } = this;
+    const { userIds } = this.form;
+    const persons = haPersons(this.hass).filter((one) => one.userId !== null);
+    if (persons.length === 0) return nothing;
+    const toggleUser = (id: string) =>
+      this.change({
+        userIds: userIds.includes(id)
+          ? userIds.filter((one) => one !== id)
+          : [...userIds, id],
+      });
+    return html`<div class="form" role="group" aria-label=${t("reminderWho")}>
+      <div class="chips">
+        <span class="secondary">${t("reminderWho")}</span>
+        ${chip({
+          label: t("reminderEverybody"),
+          selected: userIds.length === 0,
+          onClick: () => this.change({ userIds: [] }),
+        })}
+        ${persons.map(({ name, userId }) =>
+          chip({
+            label: name,
+            selected: userIds.includes(userId!),
+            onClick: () => toggleUser(userId!),
+          }),
+        )}
+      </div>
+      ${
+        userIds.length > 0
+          ? html`<p class="secondary">${t("reminderWhoHint")}</p>`
           : nothing
       }
     </div>`;
@@ -283,6 +323,9 @@ export class SlReminderDialog extends LitElement {
   static override styles = [
     styles,
     css`
+      .chips .secondary {
+        flex-basis: 100%;
+      }
       .delay {
         display: grid;
         grid-template-columns: 1fr 1fr;

@@ -26,6 +26,8 @@ export interface Fields {
     isDone: boolean;
   };
   reminderItems: object;
+  /** Users of Home Assistant to remind; none: everybody. */
+  reminderUsers: object;
 }
 
 export type Collection = keyof Fields;
@@ -41,6 +43,7 @@ export const COLLECTIONS = [
   "departures",
   "reminders",
   "reminderItems",
+  "reminderUsers",
 ] as const satisfies readonly Collection[];
 
 export function isCollection(name: unknown): name is Collection {
@@ -73,6 +76,7 @@ const ERASED: { [C in Collection]: Partial<Fields[C]> } = {
   departures: { leavesAt: null },
   reminders: { label: "" },
   reminderItems: {},
+  reminderUsers: {},
 };
 
 export function erased<C extends Collection>(
@@ -92,6 +96,15 @@ export function partsOf(link: string): [string, string] {
 }
 
 // Identifiers
+
+/** Home Assistant writes the identifiers of its users without dashes. */
+export function uuidOfUser(userId: string): string {
+  return userId.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+}
+
+export function userOfUuid(uuid: string): string {
+  return uuid.replaceAll("-", "");
+}
 
 /** `crypto.randomUUID` does not exist on the many pages opened with http. */
 export function newId(): string {

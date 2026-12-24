@@ -125,11 +125,14 @@ FIELDS: Final[dict[str, dict[str, Check]]] = {
         "isDone": _boolean,
     },
     "reminderItems": {},
+    # Who is reminded, by identifier of user, written as a UUID; none: everybody.
+    # Not in the app nor in its files: these users only exist here.
+    "reminderUsers": {},
 }
 
 COLLECTIONS: Final = tuple(FIELDS)
 
-_KEY_PARTS: Final = {"itemSuitcases": 2, "reminderItems": 2}
+_KEY_PARTS: Final = {"itemSuitcases": 2, "reminderItems": 2, "reminderUsers": 2}
 _STAMP: Final = {"createdAt", "updatedAt", "deviceId", "deletedAt"}
 
 

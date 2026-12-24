@@ -207,6 +207,11 @@ export const it: Record<keyof typeof en, Text> = {
     "In quel momento viene controllata tutta la lista. Se tutto è riposto, il promemoria non suona.",
   reminderOnlyIfMissingItems:
     "Vengono controllati solo gli oggetti scelti. Se sono riposti, il promemoria non suona.",
+  reminderWho: "Chi avvisare",
+  reminderEverybody: "Tutti",
+  reminderWhoHint:
+    "Sui loro telefoni. Se nessuna di queste persone ha un telefono collegato o accesso alla lista, vengono avvisati tutti.",
+  reminderFor: "Per {names}",
   reminderWhen: "Quando",
   reminderFixed: "A una data e un'ora",
   reminderRelative: "Prima della partenza",

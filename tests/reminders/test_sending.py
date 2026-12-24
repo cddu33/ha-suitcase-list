@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Any
+from uuid import UUID
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
@@ -425,3 +426,39 @@ def test_clock_changes(minutes: int, leaves: str, expected: str) -> None:
     data = reminder(scheduledAt=None, minutesBeforeDeparture=minutes)["data"]
     assert instant_of(data, leaves, PARIS) == datetime.fromisoformat(expected)
     assert instant_of(data, None, PARIS) is None
+
+
+async def test_chosen_users(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    phones: Phones,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Only their phones ring; all of them rather than none."""
+    users = {
+        name: await hass.auth.async_create_user(name, group_ids=["system-users"])
+        for name in ("anna", "ben", "carl")
+    }
+    for phone in hass.config_entries.async_entries("mobile_app"):
+        hass.config_entries.async_update_entry(
+            phone, data={**phone.data, "user_id": users[phone.title].id}
+        )
+
+    def chosen(name: str, version: int = 1000, **values: Any) -> dict[str, Any]:
+        user = str(UUID(users[name].id))
+        return row("reminderUsers", f"{REMINDER}_{user}", version, **values)
+
+    await push(hass, entry, reminder(), chosen("ben"), chosen("carl"))
+    await wait(hass, freezer, 30)
+    assert phones.titles() == [("ben", "Passeports")]
+
+    # Carl has no phone.
+    await push(
+        hass,
+        entry,
+        chosen("ben", 2000, deletedAt=2000),
+        reminder(2000, scheduledAt="2026-07-01T10:40"),
+    )
+    phones.take()
+    await wait(hass, freezer, 10)
+    assert phones.titles() == [("anna", "Passeports"), ("ben", "Passeports")]

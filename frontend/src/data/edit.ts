@@ -14,6 +14,7 @@ import {
   linkId,
   newId,
   newReminderId,
+  uuidOfUser,
   partsOf,
 } from "./rows";
 import type { ItemDraft, Place, ReminderDraft } from "./types";
@@ -87,13 +88,26 @@ export class Edit {
   }
 
   private removeLinks(
-    collection: "itemSuitcases" | "reminderItems",
+    collection: "itemSuitcases" | "reminderItems" | "reminderUsers",
     side: 0 | 1,
     id: string,
   ): void {
     for (const link of this.replica.active(collection).keys()) {
       if (partsOf(link)[side] === id) this.remove(collection, link);
     }
+  }
+
+  /** Makes the links of a reminder exactly these. */
+  private setLinks(
+    collection: "reminderItems" | "reminderUsers",
+    id: string,
+    others: Set<string>,
+  ): void {
+    for (const link of this.replica.active(collection).keys()) {
+      const [owner, other] = partsOf(link);
+      if (owner === id && !others.has(other)) this.remove(collection, link);
+    }
+    for (const other of others) this.save(collection, linkId(id, other), {});
   }
 
   private require<C extends Collection>(collection: C, id: string): Row<C> {
@@ -262,15 +276,8 @@ export class Edit {
       id = newReminderId(onlyIfMissing);
     }
     this.save("reminders", id, { label, ...moment, isDone });
-    for (const link of this.replica.active("reminderItems").keys()) {
-      const [reminderId, itemId] = partsOf(link);
-      if (reminderId === id && !itemIds.has(itemId)) {
-        this.remove("reminderItems", link);
-      }
-    }
-    for (const itemId of itemIds) {
-      this.save("reminderItems", linkId(id, itemId), {});
-    }
+    this.setLinks("reminderItems", id, itemIds);
+    this.setLinks("reminderUsers", id, new Set(draft.userIds.map(uuidOfUser)));
     return id;
   }
 
@@ -281,6 +288,7 @@ export class Edit {
 
   deleteReminder(id: string): void {
     this.removeLinks("reminderItems", 0, id);
+    this.removeLinks("reminderUsers", 0, id);
     this.remove("reminders", id);
   }
 
@@ -403,6 +411,9 @@ export class Edit {
         if (!this.replica.getActive("items", itemId)) return;
         break;
       }
+      case "reminderUsers":
+        if (!this.replica.getActive("reminders", partsOf(id)[0])) return;
+        break;
       case "trunkPlacements": {
         if (!this.known("suitcases", id)) return;
         const fields = fieldsOf(row as Row<"trunkPlacements">);
@@ -426,6 +437,7 @@ function rankOf(collection: Collection): number {
       return 0;
     case "itemSuitcases":
     case "reminderItems":
+    case "reminderUsers":
     case "trunkPlacements":
       return 2;
     default:

@@ -4,6 +4,8 @@ import type { Hass } from "../../data/types";
 export interface HaPerson {
   name: string;
   picture: string | null;
+  /** Null: does not log in, hence has no phone. */
+  userId: string | null;
 }
 
 /** The longest name that a list accepts. */
@@ -18,6 +20,7 @@ export function haPersons(hass: Hass): HaPerson[] {
         .slice(0, MAX_NAME)
         .trim(),
       picture: attributes.entity_picture ?? null,
+      userId: attributes.user_id ?? null,
     }))
     .filter(({ name }) => name !== "")
     .sort((a, b) => a.name.localeCompare(b.name, hass.language));

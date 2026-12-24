@@ -205,6 +205,11 @@ export const fr: Record<keyof typeof en, Text> = {
     "Toute la liste est vérifiée à ce moment-là. Si tout est rangé, le rappel ne sonne pas.",
   reminderOnlyIfMissingItems:
     "Seuls les objets choisis sont vérifiés. S'ils sont rangés, le rappel ne sonne pas.",
+  reminderWho: "Qui prévenir",
+  reminderEverybody: "Tout le monde",
+  reminderWhoHint:
+    "Sur leurs téléphones. Si aucune de ces personnes n'a de téléphone relié ou accès à la liste, tout le monde est prévenu.",
+  reminderFor: "Pour {names}",
   reminderWhen: "Quand",
   reminderFixed: "À une date et une heure",
   reminderRelative: "Avant le départ",

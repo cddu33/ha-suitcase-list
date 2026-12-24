@@ -63,7 +63,9 @@ Dans la page, onglet **Rappels** : indiquez la date du départ, puis ajoutez des
 Home Assistant les envoie aux téléphones qui ont son application, même si la page est fermée. Deux boutons agissent sans l'ouvrir :
 
 - **Fait** : le rappel est terminé pour tout le monde.
-- **Dans 15 min** : il sonnera de nouveau, sur tous les téléphones.
+- **Dans 15 min** : il sonnera de nouveau, sur les mêmes téléphones.
+
+**Qui prévenir** : tout le monde, ou seulement les personnes de Home Assistant que vous choisissez dans le rappel. Une personne est proposée si elle est reliée à un compte (**Paramètres → Personnes**), et son téléphone doit être connecté avec ce compte. Si aucune des personnes choisies n'a de téléphone relié ou accès à la liste, tout le monde est prévenu.
 
 **S'il manque des affaires** : chaque liste a dès le début un rappel qui, 30 minutes avant le départ, vérifie toute la liste. S'il reste des affaires à ranger, il sonne et les nomme ; si tout est rangé, il ne sonne pas. Vous pouvez changer son heure ou le supprimer. Il lui faut une date de départ. Pour en ajouter un autre, activez « Seulement s'il reste des affaires à ranger » dans le rappel.
 
@@ -127,7 +129,7 @@ actions:
 
 Dans la page, menu ⋮ → **Importer et exporter**.
 
-**Exporter toutes les données** crée un fichier avec tout le contenu de la liste ouverte, photo comprise. **Importer un fichier exporté** le reprend, ici ou dans un autre Home Assistant, après un aperçu.
+**Exporter toutes les données** crée un fichier avec tout le contenu de la liste ouverte, photo comprise, sauf le choix des personnes à prévenir. **Importer un fichier exporté** le reprend, ici ou dans un autre Home Assistant, après un aperçu.
 
 Vos listes actuelles restent, et recommencer ne crée pas de doublon. Un export plus récent remplace ce que vous aviez changé avant sa création. Si vous avez déjà une photo du coffre, elle est gardée.
 

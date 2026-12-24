@@ -45,6 +45,8 @@ export interface Reminder {
   isDone: boolean;
   onlyIfMissing: boolean;
   items: Item[];
+  /** Users of Home Assistant to remind; empty: everybody. */
+  userIds: string[];
 }
 export interface Placement {
   suitcase: Suitcase;
@@ -101,7 +103,13 @@ export interface Hass {
   /** The entities. The page only reads the persons. */
   states?: Record<
     string,
-    { attributes: { friendly_name?: string; entity_picture?: string } }
+    {
+      attributes: {
+        friendly_name?: string;
+        entity_picture?: string;
+        user_id?: string;
+      };
+    }
   >;
   localize: (key: string, args?: any) => string;
 }
@@ -122,6 +130,8 @@ export interface ReminderDraft {
   minutesBeforeDeparture: number | null;
   onlyIfMissing: boolean;
   itemIds: string[];
+  /** As in `Reminder`. */
+  userIds: string[];
 }
 /**
  * One open list. Extends EventTarget: event "change" after each new snapshot, "status" when isOnline / pending / lost changes.
@@ -182,8 +192,8 @@ export interface OpenList extends EventTarget {
 }
 /** A row of a file, as in schema.py but without its version. Already checked. */
 export interface ImportedRow {
-  /** The photos go through `setPhoto`. */
-  collection: Exclude<Collection, "trunkPhotos">;
+  /** The photos go through `setPhoto`; a file does not know the users. */
+  collection: Exclude<Collection, "trunkPhotos" | "reminderUsers">;
   id: string;
   fields: Record<string, unknown>;
 }
