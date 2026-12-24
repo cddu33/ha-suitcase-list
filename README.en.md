@@ -7,10 +7,10 @@
 **What is in which suitcase, and what is left to pack?** Prepare your luggage together, from the Home Assistant menu. Everyone sees the same lists, and they stay on your server.
 
 <p>
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png?v=0.3.0" width="200" alt="The suitcases, with what is left to pack">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png?v=0.3.0" width="200" alt="The items, with their suitcase">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png?v=0.3.0" width="200" alt="The reminders and the departure date">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png?v=0.3.0" width="200" alt="The numbered suitcases in the car trunk">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png?v=0.5.0" width="200" alt="The suitcases, with what is left to pack">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png?v=0.5.0" width="200" alt="The items, with their suitcase">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png?v=0.5.0" width="200" alt="The reminders and the departure date">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png?v=0.5.0" width="200" alt="The numbered suitcases in the car trunk">
 </p>
 
 The screenshots are in French. The page is available in English, French, German, Spanish, Italian, Dutch, Polish and Portuguese.
@@ -60,7 +60,7 @@ You need Home Assistant **2026.10** or later. Make a backup first.
 
 ## Reminders and notifications
 
-In the page: **Settings → Reminders**. Enter the departure date, then add reminders at a set time or before you leave.
+In the page, tab **Reminders**: enter the departure date, then add reminders at a set time or before you leave.
 
 Home Assistant sends them to the phones that have its app, even when the page is closed. Two buttons work without opening it:
 
@@ -127,7 +127,9 @@ actions:
 
 ## Import and export
 
-**Settings → Export all data** creates a file with everything in the open list, including the photo. **Settings → Bring in an exported file** reads it back, here or in another Home Assistant, after a preview.
+In the page, menu ⋮ → **Import and export**.
+
+**Export all data** creates a file with everything in the open list, including the photo. **Bring in an exported file** reads it back, here or in another Home Assistant, after a preview.
 
 Your current lists stay, and doing it again creates no duplicates. A more recent export replaces what you had changed before it was made. If you already have a photo of the trunk, it is kept.
 
@@ -149,4 +151,12 @@ scripts/setup_tests
 scripts/test
 ```
 
-The page (`custom_components/suitcase_list/frontend/app`) is compiled from the repository of the app, which is not public, with its script `tool/build_ha.sh`. Do not edit it by hand. `panel.js` and this page talk to each other directly: change them together, and increase `PROTOCOL` on both sides if the commands change.
+The page is written in TypeScript with Lit, in `frontend/` (Node 22):
+
+```sh
+cd frontend
+npm ci
+npm run ci
+```
+
+The last command checks, tests and builds the page. Commit its result too, in `custom_components/suitcase_list/frontend`: this is what Home Assistant installs. Increase `PROTOCOL` on both sides if the commands change.

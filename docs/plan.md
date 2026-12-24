@@ -1,8 +1,21 @@
 # Plan : intégration « Suitcase List » pour Home Assistant
 
-- **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étapes 4 et 5 écrites, sauf la liste de tâches ; photo de l'étape 3 écrite dans la version 0.4.0
+- **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étapes 4 et 5 écrites, sauf la liste de tâches ; photo de l'étape 3 écrite dans la version 0.4.0 ; page réécrite pour Home Assistant dans la version 0.5.0
 - **Date** : 24/12/2026
 - **Vérifié avec** : Home Assistant 2026.12.3, Flutter 3.50.4, valise-tracker 1.3.0 (branche `dev`)
+
+## Depuis la version 0.5.0
+
+La page n'est plus l'application Flutter dans une iframe. Elle est réécrite en TypeScript et Lit, avec les composants de Home Assistant, dans `frontend/` de ce dépôt : son code est donc public. Les données, les commandes et le format des fichiers n'ont pas changé.
+
+| | 0.4.0 | 0.5.0 |
+|---|---|---|
+| Fichiers installés | 31 Mo | 0,6 Mo |
+| Téléchargé à l'ouverture | 13,5 Mo | 0,4 Mo |
+
+Les composants de Home Assistant ne sont pas une interface garantie : si l'un d'eux disparaît, une version simple le remplace. Dans la page, les changements en attente sont gardés par le navigateur, sans base SQLite.
+
+La suite décrit le projet d'origine, avec Flutter. Le côté Python reste valable.
 
 ## But
 

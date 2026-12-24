@@ -7,10 +7,10 @@
 **Qu'est-ce qui est dans quelle valise, et que reste-t-il à ranger ?** Préparez vos bagages à plusieurs, depuis le menu de Home Assistant. Tout le monde voit les mêmes listes, et elles restent sur votre serveur.
 
 <p>
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png?v=0.3.0" width="200" alt="Les valises, avec ce qu'il reste à ranger">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png?v=0.3.0" width="200" alt="Les affaires, avec leur valise">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png?v=0.3.0" width="200" alt="Les rappels et la date du départ">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png?v=0.3.0" width="200" alt="Les valises numérotées dans le coffre">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png?v=0.5.0" width="200" alt="Les valises, avec ce qu'il reste à ranger">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png?v=0.5.0" width="200" alt="Les affaires, avec leur valise">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png?v=0.5.0" width="200" alt="Les rappels et la date du départ">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png?v=0.5.0" width="200" alt="Les valises numérotées dans le coffre">
 </p>
 
 ## Ce que vous pouvez faire
@@ -58,7 +58,7 @@ Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegard
 
 ## Rappels et notifications
 
-Dans la page : **Réglages → Rappels**. Indiquez la date du départ, puis ajoutez des rappels à une heure précise ou avant le départ.
+Dans la page, onglet **Rappels** : indiquez la date du départ, puis ajoutez des rappels à une heure précise ou avant le départ.
 
 Home Assistant les envoie aux téléphones qui ont son application, même si la page est fermée. Deux boutons agissent sans l'ouvrir :
 
@@ -125,7 +125,9 @@ actions:
 
 ## Importer et exporter
 
-**Réglages → Exporter toutes les données** crée un fichier avec tout le contenu de la liste ouverte, photo comprise. **Réglages → Importer un fichier exporté** le reprend, ici ou dans un autre Home Assistant, après un aperçu.
+Dans la page, menu ⋮ → **Importer et exporter**.
+
+**Exporter toutes les données** crée un fichier avec tout le contenu de la liste ouverte, photo comprise. **Importer un fichier exporté** le reprend, ici ou dans un autre Home Assistant, après un aperçu.
 
 Vos listes actuelles restent, et recommencer ne crée pas de doublon. Un export plus récent remplace ce que vous aviez changé avant sa création. Si vous avez déjà une photo du coffre, elle est gardée.
 
@@ -147,4 +149,12 @@ scripts/setup_tests
 scripts/test
 ```
 
-La page (`custom_components/suitcase_list/frontend/app`) est compilée depuis le dépôt de l'application, qui n'est pas public, avec son script `tool/build_ha.sh`. Ne la modifiez pas à la main. `panel.js` et cette page se parlent directement : changez-les ensemble, et augmentez `PROTOCOL` des deux côtés si les commandes changent.
+La page est écrite en TypeScript avec Lit, dans `frontend/` (Node 22) :
+
+```sh
+cd frontend
+npm ci
+npm run ci
+```
+
+La dernière commande vérifie, teste et construit la page. Enregistrez aussi le résultat, dans `custom_components/suitcase_list/frontend` : c'est lui que Home Assistant installe. Augmentez `PROTOCOL` des deux côtés si les commandes changent.
