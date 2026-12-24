@@ -1,91 +1,95 @@
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo de Valise Tracker : un coffre de voiture rempli de valises">
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo: a car trunk full of suitcases">
 
-# Suitcase List pour Home Assistant
+# Suitcase List for Home Assistant
 
-**Qu'est-ce qui est dans quelle valise, et que reste-t-il à ranger ?** Préparez vos bagages à plusieurs, depuis le menu de Home Assistant. Tout le monde voit les mêmes listes, et elles restent sur votre serveur.
+**English** · [Français](https://github.com/cddu33/ha-valise-tracker/blob/main/README.fr.md)
+
+**What is in which suitcase, and what is left to pack?** Prepare your luggage together, from the Home Assistant menu. Everyone sees the same lists, and they stay on your server.
 
 <p>
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/valises.png" width="200" alt="Les valises, avec ce qu'il reste à ranger">
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/affaires.png" width="200" alt="Les affaires, avec leur valise">
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/rappels.png" width="200" alt="Les rappels et la date du départ">
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/coffre.png" width="200" alt="Les valises numérotées dans le coffre">
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/valises.png" width="200" alt="The suitcases, with what is left to pack">
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/affaires.png" width="200" alt="The items, with their suitcase">
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/rappels.png" width="200" alt="The reminders and the departure date">
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/coffre.png" width="200" alt="The numbered suitcases in the car trunk">
 </p>
 
-## Ce que vous pouvez faire
+The screenshots are in French. The page is available in English, French, German, Spanish, Italian, Dutch, Polish and Portuguese.
 
-- 🧳 **Ranger** : chaque objet a sa quantité, sa valise et sa personne. La page montre ce qui manque encore.
-- 🔎 **Retrouver** : cherchez « Doudou », vous savez dans quel sac il est.
-- 🚗 **Charger la voiture** : placez vos valises, numérotées, sur le dessin du coffre, de la voiture ou du coffre de toit.
-- 🔔 **Être prévenu** : les rappels arrivent sur vos téléphones, par exemple « Remplir la glacière », 15 minutes avant le départ.
-- 📋 **Importer une liste** déjà écrite : collez son texte (depuis Google Keep, par exemple) ou ouvrez un fichier `.txt` ou `.csv`.
-- 👨‍👩‍👧 **Préparer à plusieurs** : un changement apparaît aussitôt sur les autres téléphones.
-- 📶 **Continuer sans réseau** : la page déjà ouverte garde vos changements et les envoie au retour de la connexion.
+## What you can do
 
-La page s'utilise dans l'application Home Assistant du téléphone ou dans un navigateur. Aucun compte ni service extérieur.
+- 🧳 **Pack**: each item has its quantity, its suitcase and its person. The page shows what is still missing.
+- 🔎 **Find**: search for "Teddy bear" and you know which bag it is in.
+- 🚗 **Load the car**: place your numbered suitcases on the drawing of the trunk, the car or the roof box.
+- 🔔 **Be reminded**: reminders arrive on your phones, for example "Fill the cooler", 15 minutes before you leave.
+- 📋 **Import a list** you already have: paste its text (from Google Keep, for example) or open a `.txt` or `.csv` file.
+- 👨‍👩‍👧 **Prepare together**: a change appears at once on the other phones.
+- 📶 **Carry on offline**: a page that is already open keeps your changes, and sends them when the connection is back.
 
-> **Version d'essai (0.2.0).** La photo du coffre et la liste de tâches arriveront ensuite : voir [le plan](https://github.com/cddu33/ha-valise-tracker/blob/main/docs/plan.md).
+Use the page in the Home Assistant app on a phone, or in a browser. No account or outside service is needed.
+
+> **Trial version (0.2.0).** The photo of the trunk and the to-do list will come later: see [the plan](https://github.com/cddu33/ha-valise-tracker/blob/main/docs/plan.md) (in French).
 
 <!-- ha-marketplace:exclude-start -->
-## Installer
+## Install
 
-Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegarde.
+You need Home Assistant **2026.10** or later. Make a backup first.
 
-1. Ajoutez ce dépôt dans le Marketplace de Home Assistant (dans HACS avant la version 2026.11), puis installez « Suitcase List » :
+1. Add this repository to the Home Assistant Marketplace (to HACS before version 2026.11), then install "Suitcase List":
 
-   [![Ouvrir dans le Marketplace ou dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-valise-tracker&category=integration)
+   [![Open in the Marketplace or in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-valise-tracker&category=integration)
 
-2. Avec HACS, redémarrez Home Assistant. Avec le Marketplace, seulement s'il le demande.
-3. Ajoutez l'intégration :
+2. With HACS, restart Home Assistant. With the Marketplace, only if it asks you to.
+3. Add the integration:
 
-   [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=suitcase_list)
+   [![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=suitcase_list)
 
-« Valises » apparaît alors dans le menu (« Suitcase List » si Home Assistant n'est pas en français). Les réglages sont facultatifs. Après chaque mise à jour, redémarrez Home Assistant.
+"Suitcase List" then appears in the menu ("Valises" if Home Assistant is in French). The settings are optional. Restart Home Assistant after each update.
 
-> **Vous aviez la version 0.1 ?** L'intégration s'appelait alors « Valises » (`valise_tracker`). Supprimez-la, puis ajoutez « Suitcase List » : ce qui était saisi n'est pas repris.
+> **Did you have version 0.1?** The integration was then called "Valises" (`valise_tracker`). Remove it, then add "Suitcase List": what you had entered is not carried over.
 
 <details>
-<summary>Si les boutons ne marchent pas, ou sans le Marketplace</summary>
+<summary>If the buttons do not work, or without the Marketplace</summary>
 
-- **Dans le Marketplace** (Home Assistant 2026.11 ou plus récent) : **Paramètres → Marketplace**, puis ajoutez le dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Home Assistant demande d'abord de connecter un compte GitHub.
-- **Dans HACS** (Home Assistant 2026.10) : menu ⋮ → **Dépôts personnalisés**, dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Ouvrez ensuite « Suitcase List », puis **Télécharger**.
-- **Sans l'un ni l'autre** : copiez le dossier `custom_components/suitcase_list` de ce dépôt dans le dossier `custom_components` de votre configuration (à créer s'il n'existe pas).
-- **Pour ajouter l'intégration** : **Paramètres → Appareils et services → Ajouter une intégration → Suitcase List**.
+- **In the Marketplace** (Home Assistant 2026.11 or later): **Settings → Marketplace**, then add the repository `https://github.com/cddu33/ha-valise-tracker`, type **Integration**. Home Assistant first asks you to connect a GitHub account.
+- **In HACS** (Home Assistant 2026.10): menu ⋮ → **Custom repositories**, repository `https://github.com/cddu33/ha-valise-tracker`, type **Integration**. Then open "Suitcase List" and choose **Download**.
+- **Without either**: copy the folder `custom_components/suitcase_list` of this repository into the `custom_components` folder of your configuration (create it if it does not exist).
+- **To add the integration**: **Settings → Devices & services → Add integration → Suitcase List**.
 
 </details>
 <!-- ha-marketplace:exclude-end -->
 
-## Rappels et notifications
+## Reminders and notifications
 
-Dans la page : **Réglages → Rappels**. Indiquez la date du départ, puis ajoutez des rappels à une heure précise ou avant le départ.
+In the page: **Settings → Reminders**. Enter the departure date, then add reminders at a set time or before you leave.
 
-Home Assistant les envoie aux téléphones qui ont son application, même si la page est fermée. Deux boutons agissent sans l'ouvrir :
+Home Assistant sends them to the phones that have its app, even when the page is closed. Two buttons work without opening it:
 
-- **Fait** : le rappel est terminé pour tout le monde.
-- **Dans 15 min** : il sonnera de nouveau, sur tous les téléphones.
+- **Done**: the reminder is finished for everyone.
+- **In 15 min**: it will ring again, on all the phones.
 
-L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce moment-là, le rappel part à son retour, jusqu'à une heure plus tard.
+The time is that of Home Assistant. If Home Assistant was stopped at that moment, the reminder is sent when it is back, up to one hour late.
 
 ## Options
 
-**Paramètres → Appareils et services → Suitcase List**, puis la roue dentée :
+**Settings → Devices & services → Suitcase List**, then the gear:
 
-| Option | Effet |
+| Option | Effect |
 |---|---|
-| Téléphones à prévenir | Ceux qui reçoivent les rappels. Vide : tous |
-| Nom dans le menu | Vide : « Valises » en français, « Suitcase List » dans les autres langues |
-| Gérer les droits par utilisateur | Désactivé : tout le monde voit et modifie les listes |
-| Peuvent modifier | Avec les droits activés : ces personnes voient et modifient les listes |
-| Peuvent seulement lire | Avec les droits activés : ces personnes voient les listes et reçoivent les rappels, sans rien changer |
+| Phones to notify | Those that receive the reminders. Empty: all of them |
+| Name in the menu | Empty: "Valises" in French, "Suitcase List" in the other languages |
+| Manage rights for each user | Off: everyone sees and changes the lists |
+| Can edit | With rights on: these people see and change the lists |
+| Can only read | With rights on: these people see the lists and receive the reminders, but change nothing |
 
-## Capteurs
+## Sensors
 
-| Capteur | Valeur |
+| Sensor | Value |
 |---|---|
-| Reste à ranger | Nombre de pièces |
-| Progression | En % |
-| Départ | Date et heure |
+| Remaining to pack | Number of pieces |
+| Progress | In % |
+| Departure | Date and time |
 
-Exemple d'automatisation : la veille à 20 h, dire ce qu'il reste. Vérifiez les noms des capteurs et du téléphone chez vous.
+Example of an automation: at 8 pm on the day before, say what is left. Check the names of the sensors and of the phone on your side.
 
 ```yaml
 triggers:
@@ -94,40 +98,40 @@ triggers:
 conditions:
   - condition: template
     value_template: >
-      {% set depart = states('sensor.suitcase_list_departure') | as_datetime(none) %}
-      {{ depart is not none
-         and (depart | as_local).date() == (now() + timedelta(days=1)).date()
+      {% set departure = states('sensor.suitcase_list_departure') | as_datetime(none) %}
+      {{ departure is not none
+         and (departure | as_local).date() == (now() + timedelta(days=1)).date()
          and states('sensor.suitcase_list_remaining_to_pack') | int(0) > 0 }}
 actions:
-  - action: notify.mobile_app_mon_telephone
+  - action: notify.mobile_app_my_phone
     data:
-      title: Départ demain
+      title: Leaving tomorrow
       message: >
-        Il reste {{ states('sensor.suitcase_list_remaining_to_pack') }} pièces à ranger.
+        {{ states('sensor.suitcase_list_remaining_to_pack') }} pieces are still to be packed.
 ```
 
-## Importer et exporter
+## Import and export
 
-**Depuis l'application Android Valise Tracker** (version 1.4.0 ou plus récente)
+**From the Android app Valise Tracker** (version 1.4.0 or later)
 
-1. Dans l'application : **Réglages → Exporter toutes les données**. Choisissez où enregistrer le fichier.
-2. Dans la page de Home Assistant, sur le même téléphone : **Réglages → Reprendre les listes du téléphone**, puis choisissez ce fichier. Un aperçu s'affiche avant toute écriture.
+1. In the app: **Settings → Export all data**. Choose where to save the file.
+2. In the Home Assistant page, on the same phone: **Settings → Bring in the lists from the phone**, then choose this file. A preview is shown before anything is written.
 
-Tout est repris, sauf la photo du coffre et les rappels personnels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. Si vous reprenez plus tard un nouvel export, il remplace ce que vous aviez changé dans Home Assistant avant sa création.
+Everything is carried over, except the photo of the trunk and the personal reminders. Your current lists stay, and doing it again creates no duplicates. If you later bring in a new export, it replaces what you had changed in Home Assistant before that export was made.
 
-**Depuis Home Assistant** : **Réglages → Exporter toutes les données**. Ce fichier se reprend de la même façon, ici ou dans un autre Home Assistant, mais pas dans l'application Android.
+**From Home Assistant**: **Settings → Export all data**. This file can be brought in the same way, here or in another Home Assistant, but not in the Android app.
 
-Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez pas.
+These files contain first names and are not encrypted: do not share them.
 
-## Bon à savoir
+## Good to know
 
-- **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes, sauf si vous activez les droits par utilisateur. Dans ce cas, les administrateurs peuvent tout faire, et une personne que vous n'avez pas choisie n'a pas accès : ni listes, ni export, ni rappels. « Valises » peut rester dans son menu, et les capteurs restent visibles par tous.
-- **Où sont les données ?** Dans le dossier `.storage` de votre configuration, donc dans les sauvegardes de Home Assistant. Retirer l'intégration les garde.
-- **Sans connexion**, une page déjà ouverte marche encore, mais elle ne peut pas s'ouvrir.
-- **Deux changements sur la même ligne** : le plus récent gagne.
-- **Un problème ?** [Signalez-le ici](https://github.com/cddu33/ha-valise-tracker/issues).
+- **Who has access?** All the users of this Home Assistant see and change the same lists, unless you turn on the rights for each user. In that case, administrators can do everything, and a person you did not choose has no access: no lists, no export, no reminders. The page can still be in their menu, and the sensors stay visible to everyone.
+- **Where is the data?** In the `.storage` folder of your configuration, so in the Home Assistant backups. Removing the integration keeps it.
+- **Without a connection**, a page that is already open still works, but it cannot be opened.
+- **Two changes on the same line**: the most recent one wins.
+- **A problem?** [Report it here](https://github.com/cddu33/ha-valise-tracker/issues).
 
-## Développement
+## Development
 
 ```sh
 scripts/setup_tests
@@ -135,4 +139,4 @@ python -m pytest
 ruff check . && ruff format .
 ```
 
-La page (`custom_components/suitcase_list/frontend/app`) est compilée depuis le dépôt de l'application, avec son script `tool/build_ha.sh`. Ne la modifiez pas à la main. `panel.js` et cette page se parlent directement : changez-les ensemble, et augmentez `PROTOCOL` des deux côtés si les commandes changent.
+The page (`custom_components/suitcase_list/frontend/app`) is compiled from the repository of the app, which is not public, with its script `tool/build_ha.sh`. Do not edit it by hand. `panel.js` and this page talk to each other directly: change them together, and increase `PROTOCOL` on both sides if the commands change.
