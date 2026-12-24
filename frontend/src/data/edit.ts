@@ -1,3 +1,4 @@
+import { lowestFree } from "./numbers";
 import type { Replica } from "./replica";
 import type { Collection, Fields, Row } from "./rows";
 import {
@@ -318,10 +319,7 @@ export class Edit {
   }
 
   private freeNumber(place: Place, suitcaseId: string): number {
-    const used = this.usedNumbers(place, suitcaseId);
-    let number = 1;
-    while (used.has(number)) number++;
-    return number;
+    return lowestFree(this.usedNumbers(place, suitcaseId));
   }
 
   unplace(suitcaseId: string): void {
