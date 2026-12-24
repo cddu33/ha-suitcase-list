@@ -98,6 +98,11 @@ export interface Hass {
   locale: any;
   config: { time_zone: string };
   dockedSidebar: string;
+  /** The entities. The page only reads the persons. */
+  states?: Record<
+    string,
+    { attributes: { friendly_name?: string; entity_picture?: string } }
+  >;
   localize: (key: string, args?: any) => string;
 }
 export interface ItemDraft {

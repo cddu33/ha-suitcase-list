@@ -5,6 +5,7 @@ import { button, card, icon, menu } from "../kit/ha";
 import { styles } from "../kit/styles";
 import { progressBar, progressOf } from "../parts";
 import { Screen } from "../screen";
+import { haPersons, isSameName } from "./ha-persons";
 import "./person-delete";
 import "./person-dialog";
 
@@ -63,13 +64,27 @@ export class SlPeople extends Screen {
     );
     const { planned, remaining } = progressOf(items);
     const name = person?.name ?? t("ownerShared");
+    const picture =
+      person &&
+      haPersons(this.hass).find((one) => isSameName(one.name, name))?.picture;
     return html`<li class="row">
       <button
         type="button"
         class="main"
         @click=${() => this.go(`items?owner=${person?.id ?? "shared"}`)}
       >
-        <span class="badge">${icon(person ? "person" : "people")}</span>
+        <span class="badge"
+          >${icon(person ? "person" : "people")}${
+            picture
+              ? html`<img
+                  src=${picture}
+                  alt=""
+                  @error=${(event: Event) =>
+                    ((event.currentTarget as HTMLElement).hidden = true)}
+                />`
+              : nothing
+          }</span
+        >
         <span class="text">
           <span class="name">${name}</span>
           ${
@@ -129,6 +144,7 @@ export class SlPeople extends Screen {
     const onClosed = () => (this.dialog = undefined);
     return dialog.kind === "edit"
       ? html`<sl-person-dialog
+          .hass=${this.hass}
           .list=${this.list}
           .t=${this.t}
           .person=${dialog.person}
@@ -148,6 +164,20 @@ export class SlPeople extends Screen {
       /* The bars have the same length on all the rows. */
       .no-menu {
         width: 48px;
+      }
+      .badge {
+        position: relative;
+        overflow: hidden;
+      }
+      /* Over the icon, which stays if the picture cannot be loaded. */
+      .badge img {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .badge img[hidden] {
+        display: none;
       }
     `,
   ];

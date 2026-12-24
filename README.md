@@ -20,7 +20,7 @@
 - 🚗 **Charger la voiture** : placez vos valises, numérotées, sur le dessin du coffre, de la voiture ou du coffre de toit, ou sur une photo de votre coffre.
 - 🔔 **Être prévenu** : les rappels arrivent sur vos téléphones, par exemple « Remplir la glacière », 15 minutes avant le départ. Un autre ne sonne que s'il reste des affaires à ranger.
 - 📋 **Importer une liste** déjà écrite : collez son texte (depuis Google Keep, par exemple) ou ouvrez un fichier `.txt` ou `.csv`.
-- 👨‍👩‍👧 **Préparer à plusieurs** : un changement apparaît aussitôt sur les autres téléphones.
+- 👨‍👩‍👧 **Préparer à plusieurs** : un changement apparaît aussitôt sur les autres téléphones. Ajoutez d'un geste les personnes déjà créées dans Home Assistant, avec leur photo.
 - 📶 **Continuer sans réseau** : la page déjà ouverte garde vos changements et les envoie au retour de la connexion.
 
 La page s'utilise dans l'application Home Assistant du téléphone ou dans un navigateur. Aucun compte ni service extérieur.

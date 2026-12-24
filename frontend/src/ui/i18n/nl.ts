@@ -139,6 +139,8 @@ export const nl: Record<keyof typeof en, Text> = {
   personNew: "Persoon toevoegen",
   personRename: "Naam van de persoon wijzigen",
   personName: "Voornaam of bijnaam",
+  personFromHa: "Uit Home Assistant",
+  personOther: "Iemand anders (voornaam of bijnaam)",
   peopleEmpty:
     "Voeg de reizigers toe om te weten van wie elk item is. Dit is optioneel.",
   personNoItem: "Geen items",

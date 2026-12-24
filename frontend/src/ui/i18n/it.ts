@@ -144,6 +144,8 @@ export const it: Record<keyof typeof en, Text> = {
   personNew: "Aggiungi una persona",
   personRename: "Rinomina la persona",
   personName: "Nome o soprannome",
+  personFromHa: "Da Home Assistant",
+  personOther: "Altra persona (nome o soprannome)",
   peopleEmpty:
     "Aggiungi i viaggiatori per sapere di chi è ogni oggetto. È facoltativo.",
   personNoItem: "Nessun oggetto",

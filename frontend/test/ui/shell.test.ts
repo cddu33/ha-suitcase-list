@@ -14,6 +14,14 @@ const hass = {
   locale: { language: "en", time_format: "24", time_zone: "local" },
   config: { time_zone: "UTC" },
   user: { id: "a", is_admin: true },
+  states: {
+    "person.zoe": { attributes: { friendly_name: "Zoé" } },
+    "person.lea": {
+      attributes: { friendly_name: "léa ", entity_picture: "/lea.png" },
+    },
+    "person.max": { attributes: { friendly_name: "Max" } },
+    "light.hall": { attributes: { friendly_name: "Hall" } },
+  },
 } as unknown as Hass;
 
 /** Everything shown, through the shadow roots. */
@@ -74,4 +82,27 @@ it("shows each page", async () => {
       expect(element, page).not.toBeNull();
     });
   }
+});
+
+it("adds persons of Home Assistant that the list does not have", async () => {
+  show("people");
+  await vi.waitFor(() => expect(names()).toContain("Léa"));
+  expect(all(".badge img").map((one) => one.getAttribute("src"))).toEqual([
+    "/lea.png",
+  ]);
+
+  buttonNamed("Person")!.click();
+  const chips = () => all("sl-person-dialog").flatMap(() => all(".chip"));
+  await vi.waitFor(() =>
+    expect(chips().map((one) => one.textContent.trim())).toEqual([
+      "Max",
+      "Zoé",
+    ]),
+  );
+  buttonNamed("Zoé")!.click();
+  buttonNamed("Max")!.click();
+  buttonNamed("Max")!.click();
+  buttonNamed("Add")!.click();
+  await vi.waitFor(() => expect(names()).toContain("Zoé"));
+  expect(names()).not.toContain("Max");
 });

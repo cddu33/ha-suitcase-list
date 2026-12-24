@@ -22,7 +22,7 @@ The screenshots are in French. The page is available in English, French, German,
 - 🚗 **Load the car**: place your numbered suitcases on the drawing of the trunk, the car or the roof box, or on a photo of your trunk.
 - 🔔 **Be reminded**: reminders arrive on your phones, for example "Fill the cooler", 15 minutes before you leave. Another one only rings if something is still to pack.
 - 📋 **Import a list** you already have: paste its text (from Google Keep, for example) or open a `.txt` or `.csv` file.
-- 👨‍👩‍👧 **Prepare together**: a change appears at once on the other phones.
+- 👨‍👩‍👧 **Prepare together**: a change appears at once on the other phones. Add the persons you already created in Home Assistant in one tap, with their picture.
 - 📶 **Carry on offline**: a page that is already open keeps your changes, and sends them when the connection is back.
 
 Use the page in the Home Assistant app on a phone, or in a browser. No account or outside service is needed.

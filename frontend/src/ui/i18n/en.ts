@@ -135,6 +135,8 @@ export const en = {
   personNew: "Add a person",
   personRename: "Rename the person",
   personName: "First name or nickname",
+  personFromHa: "From Home Assistant",
+  personOther: "Someone else (first name or nickname)",
   peopleEmpty: "Add the travelers to know whose each item is. It is optional.",
   personNoItem: "No items",
   personDelete: "Delete “{name}”?",
