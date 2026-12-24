@@ -17,15 +17,15 @@
 
 - 🧳 **Ranger** : chaque objet a sa quantité, sa valise et sa personne. La page montre ce qui manque encore.
 - 🔎 **Retrouver** : cherchez « Doudou », vous savez dans quel sac il est.
-- 🚗 **Charger la voiture** : placez vos valises, numérotées, sur le dessin du coffre, de la voiture ou du coffre de toit.
-- 🔔 **Être prévenu** : les rappels arrivent sur vos téléphones, par exemple « Remplir la glacière », 15 minutes avant le départ.
+- 🚗 **Charger la voiture** : placez vos valises, numérotées, sur le dessin du coffre, de la voiture ou du coffre de toit, ou sur une photo de votre coffre.
+- 🔔 **Être prévenu** : les rappels arrivent sur vos téléphones, par exemple « Remplir la glacière », 15 minutes avant le départ. Un autre ne sonne que s'il reste des affaires à ranger.
 - 📋 **Importer une liste** déjà écrite : collez son texte (depuis Google Keep, par exemple) ou ouvrez un fichier `.txt` ou `.csv`.
 - 👨‍👩‍👧 **Préparer à plusieurs** : un changement apparaît aussitôt sur les autres téléphones.
 - 📶 **Continuer sans réseau** : la page déjà ouverte garde vos changements et les envoie au retour de la connexion.
 
 La page s'utilise dans l'application Home Assistant du téléphone ou dans un navigateur. Aucun compte ni service extérieur.
 
-> **À venir :** la photo du coffre et la liste de tâches. Le détail est dans [le plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
+> **À venir :** la liste de tâches. Le détail est dans [le plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
 
 <!-- ha-marketplace:exclude-start -->
 ## Installer
@@ -64,6 +64,8 @@ Home Assistant les envoie aux téléphones qui ont son application, même si la 
 
 - **Fait** : le rappel est terminé pour tout le monde.
 - **Dans 15 min** : il sonnera de nouveau, sur tous les téléphones.
+
+**S'il manque des affaires** : chaque liste a dès le début un rappel qui, 30 minutes avant le départ, vérifie toute la liste. S'il reste des affaires à ranger, il sonne et les nomme ; si tout est rangé, il ne sonne pas. Vous pouvez changer son heure ou le supprimer. Il lui faut une date de départ. Pour en ajouter un autre, activez « Seulement s'il reste des affaires à ranger » dans le rappel.
 
 L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce moment-là, le rappel part à son retour, jusqu'à une heure plus tard.
 
@@ -123,16 +125,9 @@ actions:
 
 ## Importer et exporter
 
-**Depuis l'application Android Valise Tracker** (version 1.4.0 ou plus récente)
+**Réglages → Exporter toutes les données** crée un fichier avec tout le contenu de la liste ouverte, photo comprise. **Réglages → Importer un fichier exporté** le reprend, ici ou dans un autre Home Assistant, après un aperçu.
 
-1. Dans l'application : **Réglages → Exporter toutes les données**. Choisissez où enregistrer le fichier.
-2. Dans la page de Home Assistant, sur le même téléphone : **Réglages → Reprendre les listes du téléphone**, puis choisissez ce fichier. Un aperçu s'affiche avant toute écriture.
-
-Tout est repris, sauf la photo du coffre et les rappels personnels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. Si vous reprenez plus tard un nouvel export, il remplace ce que vous aviez changé dans Home Assistant avant sa création.
-
-**Depuis Home Assistant** : **Réglages → Exporter toutes les données**. Ce fichier se reprend de la même façon, ici ou dans un autre Home Assistant, mais pas dans l'application Android.
-
-Les deux agissent sur la liste ouverte, une à la fois.
+Vos listes actuelles restent, et recommencer ne crée pas de doublon. Un export plus récent remplace ce que vous aviez changé avant sa création. Si vous avez déjà une photo du coffre, elle est gardée.
 
 Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez pas.
 
@@ -140,6 +135,7 @@ Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez
 
 - **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes, sauf si vous activez les droits par utilisateur. Dans ce cas, les administrateurs peuvent tout faire, et une personne que vous n'avez pas choisie n'a pas accès : ni listes, ni export, ni rappels. « Valises » peut rester dans son menu, et les capteurs restent visibles par tous.
 - **Où sont les données ?** Dans le dossier `.storage` de votre configuration, donc dans les sauvegardes de Home Assistant. Retirer l'intégration les garde.
+- **Et la photo du coffre ?** Elle est dans la bibliothèque de Home Assistant (**Médias → Image upload**), donc visible par tous ses utilisateurs, et une personne qui a l'adresse exacte de l'image peut l'ouvrir sans se connecter. Celle d'une liste dont l'accès est limité n'y va pas : elle reste dans un dossier privé, `suitcase_list`. Les deux sont dans les sauvegardes. Le lieu où la photo a été prise n'est jamais enregistré.
 - **Sans connexion**, une page déjà ouverte marche encore, mais elle ne peut pas s'ouvrir.
 - **Deux changements sur la même ligne** : le plus récent gagne.
 - **Un problème ?** [Signalez-le ici](https://github.com/cddu33/ha-suitcase-list/issues).

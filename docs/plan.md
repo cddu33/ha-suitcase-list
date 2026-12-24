@@ -1,6 +1,6 @@
 # Plan : intégration « Suitcase List » pour Home Assistant
 
-- **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étapes 4 et 5 écrites, sauf la liste de tâches ; reste la photo de l'étape 3
+- **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étapes 4 et 5 écrites, sauf la liste de tâches ; photo de l'étape 3 écrite dans la version 0.4.0
 - **Date** : 24/12/2026
 - **Vérifié avec** : Home Assistant 2026.12.3, Flutter 3.50.4, valise-tracker 1.3.0 (branche `dev`)
 
@@ -81,7 +81,7 @@ hacs.json
 
 **Données.** Les mêmes lignes que le partage actuel : personnes, valises, affaires, rangement, photos, numéros, départ, rappels et objets des rappels. Elles sont dans un fichier JSON géré par HA (`Store`, avec version et migration), dans `.storage/`.
 
-**Photos.** Dans un dossier `suitcase_list/` de la configuration, jamais dans `www/`, qui est lisible sans connexion. L'intégration refuse les fichiers trop lourds et retire aussi les métadonnées, dont la position GPS.
+**Photos.** Dans la bibliothèque de Home Assistant (`image_upload`, visible dans Médias). Celle-ci est ouverte à tous les utilisateurs, et ses images se lisent sans connexion avec leur adresse : la photo d'une liste à accès limité reste donc dans un dossier privé, `suitcase_list/`. L'intégration refuse les fichiers trop lourds et retire aussi les métadonnées, dont la position GPS.
 
 **Sauvegarde.** Les deux emplacements font partie de la configuration, et les exclusions de la sauvegarde de HA ne les concernent pas. À confirmer par une vraie restauration.
 
@@ -142,7 +142,7 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 
 ### 4. Reprise des listes existantes
 
-- **Écrit** : la page lit le fichier de l'app Android 1.4.0 après un aperçu, et HA exporte dans le même format. Restent les photos.
+- **Écrit** : la page lit le fichier de l'app Android 1.4.0 après un aperçu, et HA exporte dans le même format. Les photos suivent dans la version 0.4.0. Le réglage ne parle plus du téléphone.
 - Importer deux fois le même fichier ne crée pas de doublon : les identifiants sont conservés.
 
 ### 5. Les plus de HA
@@ -150,7 +150,8 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 - **Liste de tâches** « À ranger » ; cocher une ligne range les pièces restantes dans la valise prévue. Sans valise prévue, l'action est refusée avec une explication.
 - **Écrit** : options (téléphones à prévenir, nom dans le menu, droits par utilisateur).
 - **Capteurs** (écrits) : pièces restantes, progression, date du départ.
-- **Rappels** (écrits, à essayer sur de vrais téléphones) envoyés par Compagnon, avec « Fait » et « Dans 15 min », qui agissent sans ouvrir la page.
+- **Rappel « s'il reste des affaires à ranger »** (écrit) : HA vérifie la liste à l'heure dite. Un par liste dès le début, 30 minutes avant le départ. Il se reconnaît à son identifiant, un UUID de version 8 : aucun champ nouveau, donc rien à changer dans l'app Android.
+- **Rappels** (validés sur un vrai téléphone) envoyés par Compagnon, avec « Fait » et « Dans 15 min », qui agissent sans ouvrir la page.
 - Exemple d'automatisation avec les capteurs, dans le README.
 
 ### 6. Hors réseau, si besoin

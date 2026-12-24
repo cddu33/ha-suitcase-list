@@ -19,15 +19,15 @@ The screenshots are in French. The page is available in English, French, German,
 
 - 🧳 **Pack**: each item has its quantity, its suitcase and its person. The page shows what is still missing.
 - 🔎 **Find**: search for "Teddy bear" and you know which bag it is in.
-- 🚗 **Load the car**: place your numbered suitcases on the drawing of the trunk, the car or the roof box.
-- 🔔 **Be reminded**: reminders arrive on your phones, for example "Fill the cooler", 15 minutes before you leave.
+- 🚗 **Load the car**: place your numbered suitcases on the drawing of the trunk, the car or the roof box, or on a photo of your trunk.
+- 🔔 **Be reminded**: reminders arrive on your phones, for example "Fill the cooler", 15 minutes before you leave. Another one only rings if something is still to pack.
 - 📋 **Import a list** you already have: paste its text (from Google Keep, for example) or open a `.txt` or `.csv` file.
 - 👨‍👩‍👧 **Prepare together**: a change appears at once on the other phones.
 - 📶 **Carry on offline**: a page that is already open keeps your changes, and sends them when the connection is back.
 
 Use the page in the Home Assistant app on a phone, or in a browser. No account or outside service is needed.
 
-> **Coming next:** the photo of the trunk and the to-do list. Details are in [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
+> **Coming next:** the to-do list. Details are in [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
@@ -66,6 +66,8 @@ Home Assistant sends them to the phones that have its app, even when the page is
 
 - **Done**: the reminder is finished for everyone.
 - **In 15 min**: it will ring again, on all the phones.
+
+**If something is missing**: each list starts with a reminder that checks the whole list 30 minutes before the departure. If something is still to pack, it rings and names it; if everything is packed, it does not ring. You can change its time or delete it. It needs a departure date. To add another one, turn on "Only if something is still to pack" in the reminder.
 
 The time is that of Home Assistant. If Home Assistant was stopped at that moment, the reminder is sent when it is back, up to one hour late.
 
@@ -125,16 +127,9 @@ actions:
 
 ## Import and export
 
-**From the Android app Valise Tracker** (version 1.4.0 or later)
+**Settings → Export all data** creates a file with everything in the open list, including the photo. **Settings → Bring in an exported file** reads it back, here or in another Home Assistant, after a preview.
 
-1. In the app: **Settings → Export all data**. Choose where to save the file.
-2. In the Home Assistant page, on the same phone: **Settings → Bring in the lists from the phone**, then choose this file. A preview is shown before anything is written.
-
-Everything is carried over, except the photo of the trunk and the personal reminders. Your current lists stay, and doing it again creates no duplicates. If you later bring in a new export, it replaces what you had changed in Home Assistant before that export was made.
-
-**From Home Assistant**: **Settings → Export all data**. This file can be brought in the same way, here or in another Home Assistant, but not in the Android app.
-
-Both act on the open list, one at a time.
+Your current lists stay, and doing it again creates no duplicates. A more recent export replaces what you had changed before it was made. If you already have a photo of the trunk, it is kept.
 
 These files contain first names and are not encrypted: do not share them.
 
@@ -142,6 +137,7 @@ These files contain first names and are not encrypted: do not share them.
 
 - **Who has access?** All the users of this Home Assistant see and change the same lists, unless you turn on the rights for each user. In that case, administrators can do everything, and a person you did not choose has no access: no lists, no export, no reminders. The page can still be in their menu, and the sensors stay visible to everyone.
 - **Where is the data?** In the `.storage` folder of your configuration, so in the Home Assistant backups. Removing the integration keeps it.
+- **And the photo of the trunk?** It is in the Home Assistant library (**Media → Image upload**), so all its users can see it, and anyone who has the exact address of the image can open it without logging in. The photo of a list with limited access does not go there: it stays in a private folder, `suitcase_list`. Both are in the backups. The place where the photo was taken is never saved.
 - **Without a connection**, a page that is already open still works, but it cannot be opened.
 - **Two changes on the same line**: the most recent one wins.
 - **A problem?** [Report it here](https://github.com/cddu33/ha-suitcase-list/issues).
