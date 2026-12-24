@@ -17,8 +17,8 @@ export const en = {
   readOnly: "You can view this list, but not change it.",
   offline: "Home Assistant is not responding. Your changes will be sent later.",
   pending: {
-    one: "One change not sent yet",
-    other: "{count} changes not sent yet",
+    one: "One change not sent yet.",
+    other: "{count} changes not sent yet.",
   },
   loading: "Loading…",
   loadFailed: "The data could not be read.",
@@ -30,7 +30,7 @@ export const en = {
   importText: "Import a list",
   importTextHint: "A list that is already written, pasted or in a file.",
   importFile: "Bring in an exported file",
-  importFileHint: "A file exported from here or from Valise Tracker.",
+  importFileHint: "A file made with “Export all the data”.",
   transfers: "Import and export",
 
   // Actions

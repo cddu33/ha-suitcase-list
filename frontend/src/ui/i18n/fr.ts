@@ -20,8 +20,8 @@ export const fr: Record<keyof typeof en, Text> = {
   readOnly: "Vous pouvez consulter cette liste, pas la modifier.",
   offline: "Home Assistant ne répond pas. Vos changements partiront plus tard.",
   pending: {
-    one: "Un changement pas encore envoyé",
-    other: "{count} changements pas encore envoyés",
+    one: "Un changement pas encore envoyé.",
+    other: "{count} changements pas encore envoyés.",
   },
   loading: "Chargement…",
   loadFailed: "Les données n'ont pas pu être lues.",
@@ -33,7 +33,7 @@ export const fr: Record<keyof typeof en, Text> = {
   importText: "Importer une liste",
   importTextHint: "Une liste déjà écrite, à coller ou dans un fichier.",
   importFile: "Reprendre un fichier exporté",
-  importFileHint: "Un fichier exporté d'ici ou de Valise Tracker.",
+  importFileHint: "Un fichier fait avec « Exporter toutes les données ».",
   transfers: "Importer et exporter",
 
   // Actions

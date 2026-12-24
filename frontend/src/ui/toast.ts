@@ -83,6 +83,12 @@ export class SlToast extends LitElement {
       width: var(--sl-width, 100%);
       pointer-events: none;
     }
+    /* Above the button that adds, on a phone. */
+    @media (max-width: 870px) {
+      :host {
+        bottom: calc(var(--sl-bottom, 0px) + 80px);
+      }
+    }
     .toast {
       display: flex;
       align-items: center;

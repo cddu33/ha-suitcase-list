@@ -296,6 +296,7 @@ export abstract class DialogElement extends LitElement {
       .headerTitle=${options.title}
       .closeLabel=${this.t("transferClose")}
       .preventScrimClose=${options.isSticky ?? false}
+      @after-show=${() => void this.focusStep()}
       @closed=${(event: Event) => this.onClosed(event)}
     >
       <div class="content">${options.content}</div>
@@ -314,7 +315,10 @@ export abstract class DialogElement extends LitElement {
   /** After a change of step, the keyboard and the screen readers follow. */
   protected async focusStep(): Promise<void> {
     await this.updateComplete;
-    this.renderRoot.querySelector<HTMLElement>("[data-focus]")?.focus();
+    // A new field of Home Assistant only has something to focus in the next frame.
+    requestAnimationFrame(() => {
+      this.renderRoot.querySelector<HTMLElement>("[data-focus]")?.focus();
+    });
   }
 
   protected toast(message: string, undo?: () => void): void {
