@@ -5,7 +5,7 @@
 <p>
 <img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/valises.png" width="200" alt="Les valises, avec ce qu'il reste à ranger">
 <img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/affaires.png" width="200" alt="Les affaires, avec leur valise">
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/personnes.png" width="200" alt="Ce qu'il reste à ranger pour chaque personne">
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/rappels.png" width="200" alt="Les rappels et la date du départ">
 <img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/coffre.png" width="200" alt="Les valises numérotées dans le coffre">
 </p>
 
@@ -14,13 +14,14 @@
 - 🧳 **Ranger** : chaque objet a sa quantité, sa valise et sa personne. La page montre ce qui manque encore.
 - 🔎 **Retrouver** : cherchez « Doudou », vous savez dans quel sac il est.
 - 🚗 **Charger la voiture** : placez vos valises, numérotées, sur le dessin du coffre, de la voiture ou du coffre de toit.
+- 🔔 **Être prévenu** : les rappels arrivent sur vos téléphones, par exemple « Remplir la glacière », 15 minutes avant le départ.
 - 📋 **Coller une liste** déjà écrite ailleurs, au lieu de tout saisir.
 - 👨‍👩‍👧 **Préparer à plusieurs** : un changement apparaît aussitôt sur les autres téléphones.
 - 📶 **Continuer sans réseau** : la page déjà ouverte garde vos changements et les envoie au retour de la connexion.
 
 La page s'utilise dans l'application Home Assistant du téléphone ou dans un navigateur. Aucun compte ni service extérieur.
 
-> **Version d'essai (0.2.0).** La photo du coffre, les rappels, la liste de tâches et les capteurs arriveront ensuite : voir [le plan](https://github.com/cddu33/ha-valise-tracker/blob/main/docs/plan.md).
+> **Version d'essai (0.2.0).** La photo du coffre et la liste de tâches arriveront ensuite : voir [le plan](https://github.com/cddu33/ha-valise-tracker/blob/main/docs/plan.md).
 
 ## Installer
 
@@ -35,7 +36,7 @@ Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegard
 
    [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=valise_tracker)
 
-« Valises » apparaît alors dans le menu. Il n'y a rien à régler. Après chaque mise à jour, redémarrez Home Assistant.
+« Valises » apparaît alors dans le menu. Les réglages sont facultatifs. Après chaque mise à jour, redémarrez Home Assistant.
 
 <details>
 <summary>Si les boutons ne marchent pas, ou sans HACS</summary>
@@ -46,17 +47,73 @@ Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegard
 
 </details>
 
-## Reprendre les listes de l'application Android
+## Rappels et notifications
 
-1. Dans l'application (version 1.4.0 ou plus récente) : **Réglages → Exporter toutes les données**. Choisissez où enregistrer le fichier.
-2. Dans la page « Valises » de Home Assistant, sur le même téléphone : **Réglages → Reprendre les listes du téléphone**, puis choisissez ce fichier. Un aperçu s'affiche avant toute écriture.
+Dans la page : **Réglages → Rappels**. Indiquez la date du départ, puis ajoutez des rappels à une heure précise ou avant le départ.
 
-Valises, affaires, personnes, rangement et numéros sont repris ; pas encore les photos, le départ et les rappels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. Si vous reprenez plus tard un nouvel export, il remplace ce que vous aviez changé dans Home Assistant avant sa création. L'inverse, de Home Assistant vers l'application, n'existe pas.
+Home Assistant les envoie aux téléphones qui ont son application, même si la page est fermée. Deux boutons agissent sans l'ouvrir :
+
+- **Fait** : le rappel est terminé pour tout le monde.
+- **Dans 15 min** : il sonnera de nouveau, sur tous les téléphones.
+
+L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce moment-là, le rappel part à son retour, jusqu'à une heure plus tard.
+
+## Options
+
+**Paramètres → Appareils et services → Valises**, puis la roue dentée :
+
+| Option | Effet |
+|---|---|
+| Téléphones à prévenir | Ceux qui reçoivent les rappels. Vide : tous |
+| Nom dans le menu | « Valises » par défaut |
+| Réserver aux administrateurs | Les autres utilisateurs ne voient plus la page et n'ont plus accès aux listes |
+
+## Capteurs
+
+| Capteur | Valeur |
+|---|---|
+| Reste à ranger | Nombre de pièces |
+| Progression | En % |
+| Départ | Date et heure |
+
+Exemple d'automatisation : la veille à 20 h, dire ce qu'il reste. Vérifiez les noms des capteurs et du téléphone chez vous.
+
+```yaml
+triggers:
+  - trigger: time
+    at: "20:00:00"
+conditions:
+  - condition: template
+    value_template: >
+      {% set depart = states('sensor.valises_departure') | as_datetime(none) %}
+      {{ depart is not none
+         and (depart | as_local).date() == (now() + timedelta(days=1)).date()
+         and states('sensor.valises_remaining_to_pack') | int(0) > 0 }}
+actions:
+  - action: notify.mobile_app_mon_telephone
+    data:
+      title: Départ demain
+      message: >
+        Il reste {{ states('sensor.valises_remaining_to_pack') }} pièces à ranger.
+```
+
+## Importer et exporter
+
+**Depuis l'application Android Valise Tracker** (version 1.4.0 ou plus récente)
+
+1. Dans l'application : **Réglages → Exporter toutes les données**. Choisissez où enregistrer le fichier.
+2. Dans la page de Home Assistant, sur le même téléphone : **Réglages → Reprendre les listes du téléphone**, puis choisissez ce fichier. Un aperçu s'affiche avant toute écriture.
+
+Tout est repris, sauf la photo du coffre et les rappels personnels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. Si vous reprenez plus tard un nouvel export, il remplace ce que vous aviez changé dans Home Assistant avant sa création.
+
+**Depuis Home Assistant** : **Réglages → Exporter toutes les données**. Ce fichier se reprend de la même façon, ici ou dans un autre Home Assistant, mais pas dans l'application Android.
+
+Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez pas.
 
 ## Bon à savoir
 
-- **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes.
-- **Où sont les données ?** Dans `.storage/valise_tracker`, donc dans les sauvegardes de Home Assistant. Retirer l'intégration les garde.
+- **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes, sauf si vous choisissez de les réserver aux administrateurs.
+- **Où sont les données ?** Dans le dossier `.storage` de votre configuration, donc dans les sauvegardes de Home Assistant. Retirer l'intégration les garde.
 - **Sans connexion**, une page déjà ouverte marche encore, mais elle ne peut pas s'ouvrir.
 - **Deux changements sur la même ligne** : le plus récent gagne.
 - **Un problème ?** [Signalez-le ici](https://github.com/cddu33/ha-valise-tracker/issues).

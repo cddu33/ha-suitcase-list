@@ -1,6 +1,6 @@
 # Plan : intégration « Valises » pour Home Assistant
 
-- **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étape 4 écrite, avant l'étape 3
+- **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étapes 4 et 5 écrites, sauf la liste de tâches ; reste la photo de l'étape 3
 - **Date** : 24/12/2026
 - **Vérifié avec** : Home Assistant 2026.12.3, Flutter 3.50.4, valise-tracker 1.3.0 (branche `dev`)
 
@@ -142,15 +142,16 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 
 ### 4. Reprise des listes existantes
 
-- Export dans l'app Android (un fichier avec les lignes), import dans HA avec aperçu. Les photos et les rappels y seront ajoutés quand HA saura les afficher.
+- **Écrit** : la page lit le fichier de l'app Android 1.4.0 après un aperçu, et HA exporte dans le même format. Restent les photos.
 - Importer deux fois le même fichier ne crée pas de doublon : les identifiants sont conservés.
 
 ### 5. Les plus de HA
 
 - **Liste de tâches** « À ranger » ; cocher une ligne range les pièces restantes dans la valise prévue. Sans valise prévue, l'action est refusée avec une explication.
-- **Capteurs** : pièces restantes, progression, date du départ.
-- **Rappels** envoyés par Compagnon, avec « Fait » et « Dans 15 min », qui agissent sans ouvrir la page.
-- **Actions** pour les automatisations, avec un exemple : « départ demain, il reste 4 affaires ».
+- **Écrit** : options (téléphones à prévenir, nom dans le menu, accès réservé aux administrateurs).
+- **Capteurs** (écrits) : pièces restantes, progression, date du départ.
+- **Rappels** (écrits, à essayer sur de vrais téléphones) envoyés par Compagnon, avec « Fait » et « Dans 15 min », qui agissent sans ouvrir la page.
+- Exemple d'automatisation avec les capteurs, dans le README.
 
 ### 6. Hors réseau, si besoin
 
