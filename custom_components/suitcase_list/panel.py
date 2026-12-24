@@ -1,6 +1,7 @@
 """The entry of the menu, and the files of its page."""
 
 import json
+import os
 from pathlib import Path
 
 from homeassistant.components import frontend, panel_custom
@@ -17,6 +18,11 @@ from .const import (
     PANEL_URL,
     STATIC_URL,
 )
+
+# The page being rewritten with the elements of Home Assistant. It is shown next to
+# the current one, and only where its developers ask for it.
+NATIVE_VARIABLE = "SUITCASE_LIST_NATIVE"
+NATIVE_URL = "suitcase-list-native"
 
 FRONTEND = Path(__file__).parent / "frontend"
 
@@ -64,9 +70,23 @@ async def async_add_panel(hass: HomeAssistant, entry: ConfigEntry, url: str) -> 
         # Otherwise Home Assistant adds the margins that panel.js already adds.
         handle_safe_area=True,
     )
+    if NATIVE_VARIABLE in os.environ:
+        await panel_custom.async_register_panel(
+            hass,
+            frontend_url_path=NATIVE_URL,
+            webcomponent_name="suitcase-list-native-panel",
+            sidebar_title="Suitcase List (native)",
+            sidebar_icon="mdi:bag-suitcase-outline",
+            module_url=f"{url}/native/panel.js",
+            require_admin=is_only_for_admins(entry),
+            embed_iframe=False,
+            handle_safe_area=True,
+        )
 
 
 @callback
 def async_remove_panel(hass: HomeAssistant) -> None:
     """Remove the entry from the menu."""
     frontend.async_remove_panel(hass, PANEL_URL)
+    if NATIVE_VARIABLE in os.environ:
+        frontend.async_remove_panel(hass, NATIVE_URL)
