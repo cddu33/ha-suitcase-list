@@ -1,6 +1,7 @@
 {
   "domain": "valise_tracker",
   "name": "Valises",
+  "after_dependencies": ["mobile_app"],
   "codeowners": ["@cddu33"],
   "config_flow": true,
   "dependencies": ["http", "panel_custom", "websocket_api"],

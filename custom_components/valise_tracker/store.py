@@ -98,6 +98,15 @@ class ValiseStore:
             "latest": max((row["at"] for _, row in found), default=None),
         }
 
+    @callback
+    def active(self, collection: str) -> dict[str, Row]:
+        """Return the rows that are not deleted, by identifier."""
+        return {
+            row_id: row["data"]
+            for row_id, row in self._data["rows"].get(collection, {}).items()
+            if row["data"]["deletedAt"] is None
+        }
+
     async def async_push(self, records: list[Record]) -> list[Row | None]:
         """Write the records that are newer than the known rows, all or none.
 

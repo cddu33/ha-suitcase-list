@@ -68,6 +68,7 @@ class ValiseTrackerPanel extends HTMLElement {
     return {
       userId: this._hass.user.id,
       language: this._hass.language,
+      timeZone: this._hass.config.time_zone,
 
       isConnected: () => connection.connected,
 

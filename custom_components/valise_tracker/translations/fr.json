@@ -39,5 +39,16 @@
         "name": "Départ"
       }
     }
+  },
+  "common": {
+    "reminder_take": "Prendre : {items}",
+    "reminder_unnamed": "Rappel d'un objet supprimé",
+    "reminder_and_others": "{items} et {count} de plus",
+    "reminder_to_pack": "Reste à ranger : {items}",
+    "reminder_packed": "Tout est rangé.",
+    "reminder_title": "Rappel de Valises",
+    "reminder_done": "Fait",
+    "reminder_snooze": "Dans 15 min",
+    "reminder_channel": "Rappels de Valises"
   }
 }

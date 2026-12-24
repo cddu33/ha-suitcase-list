@@ -13,6 +13,7 @@ PANEL_ELEMENT: Final = "valise-tracker-panel"
 STATIC_URL: Final = "/valise_tracker_static"
 
 # Options of the integration.
+# Phones that receive the reminders, by identifier of device. Empty: all of them.
 CONF_NOTIFY_DEVICES: Final = "notify_devices"
 CONF_ADMIN_ONLY: Final = "admin_only"
 CONF_SIDEBAR_TITLE: Final = "sidebar_title"

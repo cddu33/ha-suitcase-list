@@ -39,5 +39,16 @@
         "name": "Departure"
       }
     }
+  },
+  "common": {
+    "reminder_take": "Take: {items}",
+    "reminder_unnamed": "Reminder about a deleted item",
+    "reminder_and_others": "{items} and {count} more",
+    "reminder_to_pack": "Still to pack: {items}",
+    "reminder_packed": "Everything is packed.",
+    "reminder_title": "Valises reminder",
+    "reminder_done": "Done",
+    "reminder_snooze": "In 15 min",
+    "reminder_channel": "Valises reminders"
   }
 }
