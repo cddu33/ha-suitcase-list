@@ -1,5 +1,9 @@
 // The rows as the server keeps them, with its limits (see schema.py).
-import { isLocalTime } from "../transfer/schema";
+import {
+  isLocalTime,
+  MAX_COUNT,
+  MAX_MINUTES_BEFORE_DEPARTURE,
+} from "../transfer/schema";
 import type { Place, Stamp } from "./types";
 import { ListError } from "./types";
 
@@ -54,9 +58,6 @@ export const PLACES: readonly Place[] = ["trunk", "roofBox", "car"];
 
 /** The same row for everybody. */
 export const DEPARTURE = "departure";
-
-const MAX_COUNT = 1_000_000_000;
-const MAX_MINUTES = 30 * 24 * 60;
 
 /** Which of two versions wins; the server compares in the same way. */
 export function isNewer(a: Stamp, b: Stamp): boolean {
@@ -162,7 +163,11 @@ export function cleanCount(count: number, min = 1): number {
 }
 
 export function cleanMinutes(minutes: number): number {
-  check(Number.isInteger(minutes) && minutes >= 0 && minutes <= MAX_MINUTES);
+  check(
+    Number.isInteger(minutes) &&
+      minutes >= 0 &&
+      minutes <= MAX_MINUTES_BEFORE_DEPARTURE,
+  );
   return minutes;
 }
 

@@ -3,7 +3,7 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { keyed } from "lit/directives/keyed.js";
 import type { Hass, ListInfo, Lists, OpenList } from "../data/types";
-import { translator, type Translate } from "./i18n";
+import { english, loadTexts } from "./i18n";
 import {
   alert,
   button,
@@ -35,10 +35,7 @@ import "./suitcases/suitcases";
 import "./settings";
 import "./toast";
 import "./lists/sl-lists-dialog";
-import { texts as listTexts } from "./lists/texts";
-import { texts as transferTexts } from "./transfer/texts";
 import "./trunk/sl-trunk";
-import { texts as trunkTexts } from "./trunk/texts";
 
 const TAB_LOOK: Record<Tab, { icon: IconName; label: string }> = {
   suitcases: { icon: "bagSuitcase", label: "navSuitcases" },
@@ -59,7 +56,9 @@ export class SlShell extends LitElement {
   @property({ attribute: false }) route?: HaRoute;
   @property({ type: Boolean, reflect: true }) narrow = false;
 
-  @state() private isReady = false;
+  @state() private hasElements = false;
+  @state() private hasTexts = false;
+  @state() private t = english;
   @state() private hasFailed = false;
   @state() private list: OpenList | null = null;
   /** The first exchange with the server is over: "offline" is then true. */
@@ -68,14 +67,13 @@ export class SlShell extends LitElement {
   @query("sl-toast") private toaster!: SlToast;
   @query("main") private main?: HTMLElement;
 
-  private t!: Translate;
   /** Whether the back arrow can go back without leaving the page. */
   private depth = 0;
   private path = location.pathname;
 
   constructor() {
     super();
-    void haElementsLoaded().then(() => (this.isReady = true));
+    void haElementsLoaded().then(() => (this.hasElements = true));
     this.addEventListener("keydown", this.onKey);
     this.addEventListener("sl-navigate", (event) => {
       const { path, replace } = (
@@ -120,11 +118,7 @@ export class SlShell extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.get("hass")?.language !== this.hass.language) {
-      this.t = translator(this.hass.language, [
-        trunkTexts,
-        listTexts,
-        transferTexts,
-      ]);
+      void this.readTexts();
     }
     if (changed.has("route") && this.lists.all) this.chooseList();
   }
@@ -132,6 +126,15 @@ export class SlShell extends LitElement {
   protected override updated(changed: PropertyValues<this>): void {
     const old = changed.get("route");
     if (old && old.path !== this.route?.path) this.main?.scrollTo(0, 0);
+  }
+
+  private async readTexts(): Promise<void> {
+    const { language } = this.hass;
+    const t = await loadTexts(language);
+    // Another one may have been chosen since.
+    if (language !== this.hass.language) return;
+    this.t = t;
+    this.hasTexts = true;
   }
 
   /** Home Assistant gives no new route when only the end changes: "?filter=…". */
@@ -275,7 +278,7 @@ export class SlShell extends LitElement {
   // Screens
 
   protected override render() {
-    if (!this.isReady) return nothing;
+    if (!this.hasElements || !this.hasTexts) return nothing;
     return html`
       ${this.renderHeader()}
       <main tabindex="-1">${this.renderContent()}</main>
@@ -381,7 +384,7 @@ export class SlShell extends LitElement {
     if (this.canShowPages) {
       items.push({
         label: this.t("transfers"),
-        icon: "swap",
+        icon: "transfer",
         onSelect: () => this.go("settings"),
       });
     }

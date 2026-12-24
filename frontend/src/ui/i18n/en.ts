@@ -1,4 +1,4 @@
-// The keys of all the languages, and the text shown when one lacks something.
+// The keys of all the languages, and the texts of a language that is not there.
 export const en = {
   // Shell
   appTitle: "Suitcase List",
@@ -49,7 +49,6 @@ export const en = {
   moreOne: "One more: {label}",
   errorNameBlank: "Type a name.",
   notFound: "This no longer exists. It may have been deleted.",
-  discardTitle: "Leave without saving?",
   // Progress
   remainingOf: "{remaining} of {planned} still to pack",
   allDone: {
@@ -221,7 +220,6 @@ export const en = {
   departureNone: "Not set",
   departureHint: "Optional. Reminders set before departure follow this date.",
   departureRemove: "Remove the date",
-  departureRemoved: "Departure date removed",
   // Categories
   categoryClothing: "Clothing",
   categoryShoes: "Shoes",
@@ -241,4 +239,261 @@ export const en = {
   categoryPets: "Pets",
   categorySports: "Sports",
   categoryOther: "Other",
+  // Trunk
+  trunkPlaceTrunk: "Trunk",
+  trunkPlaceCar: "Car",
+  trunkPlaceRoofBox: "Roof box",
+  trunkPlaces: "Where are the suitcases?",
+  trunkDrawingTrunk: "Drawing of an open trunk, seen from behind",
+  trunkDrawingCar: "Drawing of a car seen from above, front on the right",
+  trunkDrawingRoofBox:
+    "Drawing of an open roof box seen from above, front on the right",
+  trunkPhoto: "Photo of the trunk",
+  trunkPicture: "Places: {place}",
+  trunkHint: "Touch the picture where a suitcase goes.",
+  trunkHintMove: "Drag a number to move it.",
+  trunkMarker: "Number {number}, {name}",
+  trunkMarkerHelp:
+    "Enter to see the suitcase, arrows to move, Shift and arrows to move faster, Delete to remove.",
+  trunkPlaced: "Placed here",
+  trunkUnplaced: "Not placed yet",
+  trunkElsewhere: "Placed elsewhere",
+  trunkNonePlaced: "No suitcase here yet.",
+  trunkAllPlaced: "Every suitcase has a place.",
+  trunkNoSuitcase: "No suitcase in this list.",
+  trunkNumberIn: "{place}, no. {number}",
+  trunkPut: "Place",
+  trunkPutLabel: "Place “{name}”",
+  trunkPutHere: "Place here",
+  trunkPutHereLabel: "Place “{name}” here",
+  trunkPutting: "Touch the place of “{name}” on the picture.",
+  trunkPutMiddle: "Put in the middle",
+  trunkMove: "Change its place",
+  trunkRemove: "Remove",
+  trunkOpen: "Open the suitcase",
+  trunkOpenLoose: "See the item",
+  trunkShow: "Show number {number}, {name}",
+  trunkContents: "Pieces packed: {count}",
+  trunkEmpty: "Empty",
+  trunkChoose: "What goes here?",
+  trunkDone: "“{name}” has its place.",
+  trunkRemoved: "“{name}” no longer has a place.",
+  trunkPosition: "{name}: {x}% from the left, {y}% from the top.",
+  trunkDuplicate:
+    "Number {number} is given several times. Remove one of these suitcases, then place it again.",
+  trunkPhotoOffer: "Would you rather use a real photo?",
+  trunkPhotoTake: "Take a photo",
+  trunkPhotoPick: "Choose a photo",
+  trunkPhotoTakeNew: "Take a new photo",
+  trunkPhotoPickNew: "Choose another photo",
+  trunkPhotoDelete: "Delete the photo",
+  trunkPhotoEveryone:
+    "All the users of this Home Assistant will be able to see it.",
+  trunkPhotoRestricted: "Only people with access to this list will see it.",
+  trunkPhotoPreparing: "Preparing the photo…",
+  trunkPhotoSending: "Sending the photo…",
+  trunkPhotoDeleting: "Deleting the photo…",
+  trunkPhotoComing: "The photo is on its way…",
+  trunkPhotoLate: "Not arriving? Add a new one: the numbers are kept.",
+  trunkPhotoLateReader: "It may come from a device that is offline.",
+  trunkPhotoBroken: "This photo cannot be shown.",
+  trunkPhotoBrokenHint: "Add a new one: the numbers are kept.",
+  trunkErrorTooLarge: "This photo is too heavy: 50 MB at most.",
+  trunkErrorUnreadable: "This photo cannot be read. Choose another one.",
+  trunkErrorRefused: "Home Assistant refused the photo.",
+  trunkErrorNotSent:
+    "The photo was not sent. Check the connection, then try again.",
+  trunkErrorNotDeleted: "The photo was not deleted. Try again.",
+  trunkErrorNotSaved: "Change not saved. Try again later.",
+  trunkKeepTitle: "Keep the numbers?",
+  trunkKeepBody:
+    "They stay in the same places, which may no longer match the new photo.",
+  trunkKeepPreview: "New photo",
+  trunkKeepYes: "Keep the numbers",
+  trunkKeepNo: "Remove the numbers",
+  trunkDeleteTitle: "Delete the photo?",
+  trunkDeleteBody:
+    "This cannot be undone. The drawing takes its place and the numbers are kept.",
+  trunkZoomIn: "Zoom in",
+  trunkZoomOut: "Zoom out",
+  trunkZoomLevel: "{percent}%",
+  trunkZoomReset: "Normal size",
+  trunkFull: "Full screen",
+  trunkFullExit: "Leave full screen",
+  // Lists
+  listsTitle: "Lists",
+  listsOpened: "Open",
+  listsRestricted: "Restricted access",
+  listsReadOnly: "Read only",
+  listsMore: "More actions for “{name}”",
+  listsNew: "New list",
+  listsName: "Name of the list",
+  listsRestrict: "Restrict access",
+  listsRestrictHint: "You then choose who can open it.",
+  listsCreate: "Create",
+  listsCreated: "“{name}” is created.",
+  listsRename: "Rename",
+  listsRenameTitle: "Rename the list",
+  listsDeleteTitle: "Delete “{name}”?",
+  listsDeleteBody:
+    "Its suitcases, items, people and reminders will be deleted for everyone. This cannot be undone.",
+  listsDeleted: "“{name}” is deleted.",
+  listsAccess: "Who can open it",
+  listsAccessAll: "Everyone who has access to Suitcase List",
+  listsAccessSome: "Only some people",
+  listsAccessNote:
+    "The administrators and the person who created the list always have access.",
+  listsAccessSaved: "Access saved.",
+  listsNoUsers: "There is no other user to choose.",
+  listsRoleNone: "No access",
+  listsRoleViewer: "Can view",
+  listsRoleEditor: "Can edit",
+  listsOnlyViewer: "The settings of the integration only let them view.",
+  listsErrorName: "Give the list a name, of 60 characters at most.",
+  listsErrorOffline: "Home Assistant is not responding. Try again later.",
+  listsErrorRefused:
+    "Home Assistant refused: you no longer have the right to do this, or the list changed in the meantime.",
+  listsErrorDelete:
+    "Home Assistant refused. The last list cannot be deleted, and only the administrators and the person who created a list can delete it.",
+  listsErrorTooMany: "There are already too many lists. Delete one first.",
+  listsErrorUnknown: "Home Assistant could not do it. Try again.",
+  // Import and export
+  transferErrorOffline:
+    "Home Assistant is not responding: nothing was brought in. Try again later.",
+  transferErrorRefused:
+    "Home Assistant refused. You may no longer have the right to change this list.",
+  transferErrorTooMany: "There is not enough room left in this list.",
+  transferTextTitle: "Import a written list",
+  transferTextIntro:
+    "Paste a list, for example a Google Keep note, or open a .txt or .csv file. You check everything before it is added.",
+  transferTextLabel: "Your list, one item per line",
+  transferTextExample:
+    "Blue suitcase:\n5 t-shirts\n3 pairs of socks\n[ ] passport\n[x] charger",
+  transferTextFile: "Open a file",
+  transferTextCheck: "Check the list",
+  transferTextErrorEmpty: "No item found. Write one item per line.",
+  transferTextErrorTooLarge: "This list is too large: 1 MB at most. Split it.",
+  transferTextErrorTooManyLines:
+    "This list is too long: 1,000 lines at most. Split it.",
+  transferTextErrorUnreadable:
+    "This file cannot be read. Choose a .txt or .csv file. An Excel file must first be saved as CSV.",
+  transferTextErrorOpenQuote:
+    "A quotation mark is never closed in this file. Correct it, then try again.",
+  transferTextIgnored: {
+    one: "{count} unknown column is not imported.",
+    other: "{count} unknown columns are not imported.",
+  },
+  transferTextExisting: {
+    one: "{count} item already exists for the same person. It is unticked.",
+    other:
+      "{count} items already exist for the same people. They are unticked.",
+  },
+  transferTextTicked: "Also import the boxes already ticked ({count})",
+  transferTextTickedHint: "With a suitcase, these items count as packed.",
+  transferTextCreates: "To create: {names}.",
+  transferTextProblems: {
+    one: "{count} line needs a correction.",
+    other: "{count} lines need a correction.",
+  },
+  transferTextSubmit: {
+    one: "Import {count} line",
+    other: "Import {count} lines",
+  },
+  transferTextDone: {
+    one: "{count} line imported.",
+    other: "{count} lines imported.",
+  },
+  transferTextTake: "Import “{name}”",
+  transferTextEdit: "Edit “{name}”",
+  transferTextName: "Name",
+  transferTextQuantity: "Quantity",
+  transferTextPerson: "For whom?",
+  transferTextNobody: "Everyone",
+  transferTextSuitcase: "Suitcase",
+  transferTextNoSuitcase: "No suitcase",
+  transferTextNew: "{name} (to create)",
+  transferTextPacked: "Already in the suitcase",
+  transferTextExists: "Already exists",
+  transferTextTwin: "Same as line {number}: the quantities add up",
+  transferTextWhenExists: "This item already exists",
+  transferTextAdd: "Add the quantity",
+  transferTextSeparate: "Create a separate item",
+  transferTextHeading: "Title “{name}”",
+  transferTextIsTitle: "Only a title",
+  transferTextIsPerson: "A person",
+  transferTextIsSuitcase: "A suitcase",
+  transferTextIsItem: "An item",
+  transferTextProblemName: "The name is missing.",
+  transferTextProblemLong: "The name is too long: 80 characters at most.",
+  transferTextProblemTarget:
+    "The name of the person or of the suitcase is too long.",
+  transferTextProblemQuantity: "The quantity goes from 1 to 999.",
+  transferExportTitle: "Export all data",
+  transferExportHint:
+    "A file to keep, or to bring in here or in another Home Assistant. Anyone who has it can read it.",
+  transferExportAction: "Export",
+  transferExportAnyway: "Export anyway",
+  transferExportPending: {
+    one: "{count} change has not been sent yet: it will be missing from the file.",
+    other:
+      "{count} changes have not been sent yet: they will be missing from the file.",
+  },
+  transferExportStarted: "The download is starting.",
+  transferExportOffline:
+    "Home Assistant is not responding: nothing was exported. Try again later.",
+  transferFileHint:
+    "A file made with “Export all data”, here or in another Home Assistant.",
+  transferFileChoose: "Choose the file",
+  transferFileOther: "Choose another file",
+  transferFileReading: "Reading the file…",
+  transferFileIn: "In the file",
+  transferFileSuitcases: {
+    one: "{count} suitcase",
+    other: "{count} suitcases",
+  },
+  transferFileItems: { one: "{count} item", other: "{count} items" },
+  transferFilePersons: { one: "{count} person", other: "{count} people" },
+  transferFileReminders: {
+    one: "{count} reminder",
+    other: "{count} reminders",
+  },
+  transferFileDeparture: "Departure: {date}",
+  transferFilePhotos: { one: "{count} photo", other: "{count} photos" },
+  transferFilePersonal: {
+    one: "{count} personal reminder is left out: everybody would see it here.",
+    other:
+      "{count} personal reminders are left out: everybody would see them here.",
+  },
+  transferFileBadPhotos: {
+    one: "{count} photo cannot be read and will be left out.",
+    other: "{count} photos cannot be read and will be left out.",
+  },
+  transferFileKeptPhotos: "The photo of the trunk already here is kept.",
+  transferFileResult: "In this list",
+  transferFileNew: {
+    one: "{count} element not here yet",
+    other: "{count} elements not here yet",
+  },
+  transferFileChanged: {
+    one: "{count} change, to become as in the file again",
+    other: "{count} changes, to become as in the file again",
+  },
+  transferFileLinked: "Items packed or placed as in the file",
+  transferFileNewPhotos: {
+    one: "{count} photo added",
+    other: "{count} photos added",
+  },
+  transferFileKept:
+    "The rest of the list does not change, nor what was changed here after the file was made.",
+  transferFileNothing: "Everything in this file is already here.",
+  transferFileAction: "Bring in",
+  transferFileDone: "The content of the file is here.",
+  transferFileDoneWithoutPhoto:
+    "The content of the file is here, except the photo. Try again for the photo.",
+  transferFileErrorFormat: "This is not a file made with “Export all data”.",
+  transferFileErrorDamaged:
+    "This file is damaged or was modified: nothing was brought in.",
+  transferFileErrorRecent:
+    "This file comes from a newer version. Update “Suitcase List” in Home Assistant.",
+  transferFileErrorLarge: "This file is too large to be an export.",
 };

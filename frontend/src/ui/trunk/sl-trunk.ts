@@ -17,6 +17,7 @@ import {
   type Snapshot,
   type Suitcase,
 } from "../../data/types";
+import type { TextKey, Translate } from "../i18n";
 import "../kit/dialog";
 import type { SlDialog } from "../kit/dialog";
 import { alert, button, has, iconButton } from "../kit/ha";
@@ -47,32 +48,26 @@ import {
   checkPhoto,
 } from "./photo";
 import { styles } from "./styles";
-import type { TrunkText } from "./texts";
 import { MAX_SCALE, SCALE_STEP, Zoom } from "./zoom";
 
-type Translate = (
-  key: string,
-  args?: Record<string, string | number>,
-) => string;
-
-const PLACE_NAMES: Record<Place, TrunkText> = {
+const PLACE_NAMES: Record<Place, TextKey> = {
   trunk: "trunkPlaceTrunk",
   car: "trunkPlaceCar",
   roofBox: "trunkPlaceRoofBox",
 };
-const DRAWING_NAMES: Record<Place, TrunkText> = {
+const DRAWING_NAMES: Record<Place, TextKey> = {
   trunk: "trunkDrawingTrunk",
   car: "trunkDrawingCar",
   roofBox: "trunkDrawingRoofBox",
 };
-const ERRORS: Record<PhotoError | "notDeleted", TrunkText> = {
+const ERRORS: Record<PhotoError | "notDeleted", TextKey> = {
   tooLarge: "trunkErrorTooLarge",
   unreadable: "trunkErrorUnreadable",
   refused: "trunkErrorRefused",
   notSent: "trunkErrorNotSent",
   notDeleted: "trunkErrorNotDeleted",
 };
-const BUSY: Record<"preparing" | "sending" | "deleting", TrunkText> = {
+const BUSY: Record<"preparing" | "sending" | "deleting", TextKey> = {
   preparing: "trunkPhotoPreparing",
   sending: "trunkPhotoSending",
   deleting: "trunkPhotoDeleting",
@@ -815,7 +810,7 @@ export class SlTrunk extends LitElement {
         >${this.t("trunkPutting", { name: suitcase.name })}</span
       >
       <div class="actions">
-        ${this.button(this.t("trunkCancel"), () => (this.mode = IDLE))}
+        ${this.button(this.t("cancel"), () => (this.mode = IDLE))}
         ${
           this.isPictureReady
             ? this.button(this.t("trunkPutMiddle"), () =>
@@ -1051,7 +1046,7 @@ export class SlTrunk extends LitElement {
         </span>
         ${iconButton({
           icon: "close",
-          label: this.t("trunkClose"),
+          label: this.t("close"),
           onClick: () => (this.mode = IDLE),
         })}
       </div>
@@ -1075,11 +1070,9 @@ export class SlTrunk extends LitElement {
           ? alert({
               type: "error",
               text: this.t(ERRORS[this.error]),
-              action: this.button(
-                this.t("trunkClose"),
-                () => (this.error = null),
-                { slot: "action" },
-              ),
+              action: this.button(this.t("close"), () => (this.error = null), {
+                slot: "action",
+              }),
             })
           : nothing
       }
@@ -1235,8 +1228,8 @@ export class SlTrunk extends LitElement {
   private renderOther(
     suitcase: Suitcase,
     detail: string | null,
-    action: TrunkText,
-    label: TrunkText,
+    action: TextKey,
+    label: TextKey,
   ): TemplateResult {
     const { id, name } = suitcase;
     const isPlacing = this.mode.kind === "placing" && this.mode.id === id;
@@ -1266,7 +1259,7 @@ export class SlTrunk extends LitElement {
     >
       ${content}
       <div slot="footer" class="actions">
-        ${this.button(this.t("trunkCancel"), () => this.answer())} ${buttons}
+        ${this.button(this.t("cancel"), () => this.answer())} ${buttons}
       </div>
     </sl-dialog>`;
   }
@@ -1274,7 +1267,7 @@ export class SlTrunk extends LitElement {
   private dialogParts(
     dialog: Dialog,
     snapshot: Snapshot,
-  ): { heading: TrunkText; content: unknown; buttons: unknown } {
+  ): { heading: TextKey; content: unknown; buttons: unknown } {
     switch (dialog.kind) {
       case "choose":
         return {
@@ -1316,7 +1309,7 @@ export class SlTrunk extends LitElement {
           heading: "trunkDeleteTitle",
           content: html`<p>${this.t("trunkDeleteBody")}</p>`,
           buttons: this.button(
-            this.t("trunkDeleteYes"),
+            this.t("delete"),
             () => this.answer(() => void this.deletePhoto()),
             { kind: "danger" },
           ),

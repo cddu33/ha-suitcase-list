@@ -4,7 +4,7 @@ import {
   momentOf,
   splitDelay,
 } from "../../src/ui/reminders/moments";
-import { translator } from "../../src/ui/i18n";
+import { loadTexts } from "../../src/ui/i18n";
 import { locationOf } from "../../src/ui/route";
 
 describe("the address", () => {
@@ -31,10 +31,10 @@ describe("a reminder before the departure", () => {
     expect(momentOf(relative, null)).toBeNull();
   });
 
-  it("is said with the largest unit", () => {
+  it("is said with the largest unit", async () => {
     expect(splitDelay(120)).toEqual({ count: 2, unit: "hours" });
     expect(splitDelay(90)).toEqual({ count: 90, unit: "minutes" });
-    expect(describeDelay(translator("fr"), 1440)).toBe(
+    expect(describeDelay(await loadTexts("fr"), 1440)).toBe(
       "1 jour avant le départ",
     );
   });

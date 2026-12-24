@@ -1,14 +1,7 @@
-import { de } from "./de";
 import { en } from "./en";
-import { es } from "./es";
-import { fr } from "./fr";
-import { it } from "./it";
-import { nl } from "./nl";
-import { pl } from "./pl";
-import { pt } from "./pt";
 
 /** With `count`: the form is chosen by the rules of the language. */
-export interface Plural {
+interface Plural {
   zero?: string;
   one?: string;
   two?: string;
@@ -16,61 +9,51 @@ export interface Plural {
   many?: string;
   other: string;
 }
-export type Text = string | Plural;
+type Text = string | Plural;
 export type TextKey = keyof typeof en;
-/** A language that is not finished shows the missing texts in English. */
-export type Texts = Partial<Record<TextKey, Text>>;
+/** Complete in each language, checked by the compiler. */
+export type Texts = Record<TextKey, Text>;
 
 export type Args = Record<string, string | number>;
 export type Translate = (key: string, args?: Args) => string;
 
-type Dictionary = Record<string, Text | undefined>;
-/** What each feature brings with it, by language. */
-export type FeatureTexts = Record<string, Dictionary>;
-
-// To add one: a file like fr.ts, and a line here.
-const languages: Record<string, Texts> = {
-  de,
-  en,
-  es,
-  fr,
-  it,
-  nl,
-  pl,
-  pt,
+// To add one: a file like fr.ts, and a line here. Only the language of the user is
+// downloaded: each `import()` makes a file.
+const languages: Record<string, () => Promise<Texts>> = {
+  de: () => import("./de").then((file) => file.de),
+  es: () => import("./es").then((file) => file.es),
+  fr: () => import("./fr").then((file) => file.fr),
+  it: () => import("./it").then((file) => file.it),
+  nl: () => import("./nl").then((file) => file.nl),
+  pl: () => import("./pl").then((file) => file.pl),
+  pt: () => import("./pt").then((file) => file.pt),
 };
+export const LANGUAGES = ["en", ...Object.keys(languages)];
+
+/** The texts until those of the user are there. */
+export const english: Translate = translator("en", en);
 
 /** The function that gives the texts, in the language of Home Assistant ("pt-BR"). */
-export function translator(
-  language: string,
-  features: FeatureTexts[] = [],
-): Translate {
+export async function loadTexts(language: string): Promise<Translate> {
   const code = language.split("-")[0]!.toLowerCase();
-  const sources = [{ ...languages }, ...features] as FeatureTexts[];
-  const collect = (wanted: string): Dictionary =>
-    Object.assign({}, ...sources.map((texts) => texts[wanted])) as Dictionary;
-  const own = collect(code);
-  const fallback = collect("en");
-  const ownRules = rulesOf(code);
-  const fallbackRules = rulesOf("en");
+  try {
+    const texts = await languages[code]?.();
+    return texts ? translator(code, texts) : english;
+  } catch {
+    // No connection, for example: better than an empty page.
+    return english;
+  }
+}
 
+function translator(language: string, texts: Texts): Translate {
+  const rules = new Intl.PluralRules(language);
   return (key, args = {}) => {
-    const isOwn = own[key] !== undefined;
-    const text = own[key] ?? fallback[key];
+    const text = (texts as Partial<Record<string, Text>>)[key];
     if (text === undefined) return key;
-    const rules = isOwn ? ownRules : fallbackRules;
     return choose(text, rules, args).replace(/\{(\w+)\}/g, (hole, name) =>
       String(args[name as string] ?? hole),
     );
   };
-}
-
-function rulesOf(language: string): Intl.PluralRules {
-  try {
-    return new Intl.PluralRules(language);
-  } catch {
-    return new Intl.PluralRules("en");
-  }
 }
 
 function choose(text: Text, rules: Intl.PluralRules, args: Args): string {

@@ -1,8 +1,7 @@
-import type { Text } from "./index";
-import type { en } from "./en";
+import type { Texts } from "./index";
 
 // Complete, checked by the compiler.
-export const nl: Record<keyof typeof en, Text> = {
+export const nl: Texts = {
   // Shell
   appTitle: "Koffers",
   navSuitcases: "Koffers",
@@ -53,7 +52,6 @@ export const nl: Record<keyof typeof en, Text> = {
   moreOne: "Eén meer: {label}",
   errorNameBlank: "Typ een naam.",
   notFound: "Dit bestaat niet meer. Misschien is het verwijderd.",
-  discardTitle: "Stoppen zonder op te slaan?",
   // Progress
   remainingOf: "Nog {remaining} van {planned} in te pakken",
   allDone: {
@@ -226,7 +224,6 @@ export const nl: Record<keyof typeof en, Text> = {
   departureNone: "Niet ingesteld",
   departureHint: "Optioneel. Herinneringen “Voor vertrek” volgen deze datum.",
   departureRemove: "Datum weghalen",
-  departureRemoved: "Vertrekdatum weggehaald",
   // Categories
   categoryClothing: "Kleding",
   categoryShoes: "Schoenen",
@@ -246,4 +243,265 @@ export const nl: Record<keyof typeof en, Text> = {
   categoryPets: "Huisdieren",
   categorySports: "Sport",
   categoryOther: "Overig",
+  // Trunk
+  trunkPlaceTrunk: "Kofferbak",
+  trunkPlaceCar: "Auto",
+  trunkPlaceRoofBox: "Dakkoffer",
+  trunkPlaces: "Waar zijn de koffers?",
+  trunkDrawingTrunk: "Tekening van een open kofferbak, van achteren gezien",
+  trunkDrawingCar:
+    "Tekening van een auto, van boven gezien, met de voorkant rechts",
+  trunkDrawingRoofBox:
+    "Tekening van een open dakkoffer, van boven gezien, met de voorkant rechts",
+  trunkPhoto: "Foto van de kofferbak",
+  trunkPicture: "Plekken: {place}",
+  trunkHint: "Tik in de afbeelding op de plek van een koffer.",
+  trunkHintMove: "Sleep een nummer om het te verplaatsen.",
+  trunkMarker: "Nummer {number}, {name}",
+  trunkMarkerHelp:
+    "Enter om de koffer te bekijken, pijltjes om te verplaatsen, Shift en pijltjes om sneller te gaan, Delete om weg te halen.",
+  trunkPlaced: "Hier geplaatst",
+  trunkUnplaced: "Nog niet geplaatst",
+  trunkElsewhere: "Ergens anders geplaatst",
+  trunkNonePlaced: "Hier staat nog geen koffer.",
+  trunkAllPlaced: "Alle koffers hebben een plek.",
+  trunkNoSuitcase: "Geen koffer in deze lijst.",
+  trunkNumberIn: "{place}, nr. {number}",
+  trunkPut: "Plaatsen",
+  trunkPutLabel: "“{name}” plaatsen",
+  trunkPutHere: "Hier plaatsen",
+  trunkPutHereLabel: "“{name}” hier plaatsen",
+  trunkPutting: "Tik in de afbeelding op de plek van “{name}”.",
+  trunkPutMiddle: "In het midden zetten",
+  trunkMove: "Plek wijzigen",
+  trunkRemove: "Weghalen",
+  trunkOpen: "Koffer openen",
+  trunkOpenLoose: "Voorwerp bekijken",
+  trunkShow: "Nummer {number} tonen, {name}",
+  trunkContents: "Ingepakte stuks: {count}",
+  trunkEmpty: "Leeg",
+  trunkChoose: "Wat komt hier?",
+  trunkDone: "“{name}” heeft een plek.",
+  trunkRemoved: "“{name}” heeft geen plek meer.",
+  trunkPosition: "{name}: {x}% van links, {y}% van boven.",
+  trunkDuplicate:
+    "Nummer {number} is meerdere keren gebruikt. Haal een van deze koffers weg en plaats hem opnieuw.",
+  trunkPhotoOffer: "Liever een echte foto?",
+  trunkPhotoTake: "Foto maken",
+  trunkPhotoPick: "Foto kiezen",
+  trunkPhotoTakeNew: "Nieuwe foto maken",
+  trunkPhotoPickNew: "Andere foto kiezen",
+  trunkPhotoDelete: "Foto verwijderen",
+  trunkPhotoEveryone:
+    "Alle gebruikers van deze Home Assistant kunnen hem zien.",
+  trunkPhotoRestricted: "Alleen wie toegang heeft tot deze lijst ziet hem.",
+  trunkPhotoPreparing: "Foto voorbereiden…",
+  trunkPhotoSending: "Foto versturen…",
+  trunkPhotoDeleting: "Foto verwijderen…",
+  trunkPhotoComing: "De foto komt eraan…",
+  trunkPhotoLate:
+    "Verschijnt hij niet? Voeg een nieuwe toe: de nummers blijven bewaard.",
+  trunkPhotoLateReader:
+    "Misschien komt hij van een apparaat zonder verbinding.",
+  trunkPhotoBroken: "Deze foto kan niet worden getoond.",
+  trunkPhotoBrokenHint: "Voeg een nieuwe toe: de nummers blijven bewaard.",
+  trunkErrorTooLarge: "Deze foto is te groot: maximaal 50 MB.",
+  trunkErrorUnreadable: "Deze foto kan niet worden gelezen. Kies een andere.",
+  trunkErrorRefused: "Home Assistant heeft de foto geweigerd.",
+  trunkErrorNotSent:
+    "De foto is niet verstuurd. Controleer de verbinding en probeer het opnieuw.",
+  trunkErrorNotDeleted: "De foto is niet verwijderd. Probeer het opnieuw.",
+  trunkErrorNotSaved: "Wijziging niet opgeslagen. Probeer het later opnieuw.",
+  trunkKeepTitle: "Nummers houden?",
+  trunkKeepBody:
+    "Ze blijven op dezelfde plek, maar kloppen misschien niet meer met de nieuwe foto.",
+  trunkKeepPreview: "Nieuwe foto",
+  trunkKeepYes: "Nummers houden",
+  trunkKeepNo: "Nummers weghalen",
+  trunkDeleteTitle: "Foto verwijderen?",
+  trunkDeleteBody:
+    "Dit kan niet ongedaan worden gemaakt. De tekening komt ervoor in de plaats en de nummers blijven bewaard.",
+  trunkZoomIn: "Inzoomen",
+  trunkZoomOut: "Uitzoomen",
+  trunkZoomLevel: "{percent}%",
+  trunkZoomReset: "Normale grootte",
+  trunkFull: "Volledig scherm",
+  trunkFullExit: "Volledig scherm sluiten",
+  // Lists
+  listsTitle: "Lijsten",
+  listsOpened: "Geopend",
+  listsRestricted: "Beperkte toegang",
+  listsReadOnly: "Alleen lezen",
+  listsMore: "Meer acties voor “{name}”",
+  listsNew: "Nieuwe lijst",
+  listsName: "Naam van de lijst",
+  listsRestrict: "Toegang beperken",
+  listsRestrictHint: "Daarna kies je wie de lijst kan openen.",
+  listsCreate: "Aanmaken",
+  listsCreated: "“{name}” is aangemaakt.",
+  listsRename: "Hernoemen",
+  listsRenameTitle: "Lijst hernoemen",
+  listsDeleteTitle: "“{name}” verwijderen?",
+  listsDeleteBody:
+    "De koffers, spullen, personen en herinneringen worden voor iedereen verwijderd. Dit is definitief.",
+  listsDeleted: "“{name}” is verwijderd.",
+  listsAccess: "Wie de lijst kan openen",
+  listsAccessAll: "Iedereen met toegang tot Suitcase List",
+  listsAccessSome: "Alleen bepaalde personen",
+  listsAccessNote:
+    "Beheerders en de persoon die de lijst heeft gemaakt, hebben altijd toegang.",
+  listsAccessSaved: "Toegang opgeslagen.",
+  listsNoUsers: "Er is geen andere gebruiker om te kiezen.",
+  listsRoleNone: "Geen toegang",
+  listsRoleViewer: "Kan bekijken",
+  listsRoleEditor: "Kan wijzigen",
+  listsOnlyViewer:
+    "De instellingen van de integratie staan alleen bekijken toe.",
+  listsErrorName: "Geef de lijst een naam van maximaal 60 tekens.",
+  listsErrorOffline: "Home Assistant reageert niet. Probeer het later opnieuw.",
+  listsErrorRefused:
+    "Home Assistant heeft geweigerd: je mag dit niet meer, of de lijst is intussen gewijzigd.",
+  listsErrorDelete:
+    "Home Assistant heeft geweigerd. De laatste lijst kan niet worden verwijderd, en alleen beheerders en de persoon die een lijst heeft gemaakt, kunnen die verwijderen.",
+  listsErrorTooMany: "Er zijn al te veel lijsten. Verwijder er eerst een.",
+  listsErrorUnknown: "Home Assistant kon dit niet doen. Probeer het opnieuw.",
+  // Import and export
+  transferErrorOffline:
+    "Home Assistant reageert niet: er is niets overgenomen. Probeer het later opnieuw.",
+  transferErrorRefused:
+    "Home Assistant heeft geweigerd. Misschien mag je deze lijst niet meer wijzigen.",
+  transferErrorTooMany: "Er is niet genoeg ruimte meer in deze lijst.",
+  transferTextTitle: "Geschreven lijst importeren",
+  transferTextIntro:
+    "Plak een lijst, bijvoorbeeld een notitie uit Google Keep, of open een .txt- of .csv-bestand. Je controleert alles voordat het wordt toegevoegd.",
+  transferTextLabel: "Je lijst, één item per regel",
+  transferTextExample:
+    "Blauwe koffer:\n5 T-shirts\n3 paar sokken\n[ ] paspoort\n[x] oplader",
+  transferTextFile: "Bestand openen",
+  transferTextCheck: "Lijst controleren",
+  transferTextErrorEmpty: "Geen item gevonden. Zet één item op elke regel.",
+  transferTextErrorTooLarge:
+    "Deze lijst is te groot: maximaal 1 MB. Splits hem op.",
+  transferTextErrorTooManyLines:
+    "Deze lijst is te lang: maximaal 1.000 regels. Splits hem op.",
+  transferTextErrorUnreadable:
+    "Dit bestand kan niet worden gelezen. Kies een .txt- of .csv-bestand. Een Excel-bestand moet eerst als CSV worden opgeslagen.",
+  transferTextErrorOpenQuote:
+    "In dit bestand ontbreekt een sluitend aanhalingsteken. Verbeter het en probeer het opnieuw.",
+  transferTextIgnored: {
+    one: "{count} onbekende kolom wordt niet geïmporteerd.",
+    other: "{count} onbekende kolommen worden niet geïmporteerd.",
+  },
+  transferTextExisting: {
+    one: "{count} item bestaat al voor dezelfde persoon. Het is niet aangevinkt.",
+    other:
+      "{count} items bestaan al voor dezelfde personen. Ze zijn niet aangevinkt.",
+  },
+  transferTextTicked: "Ook al aangevinkte vakjes importeren ({count})",
+  transferTextTickedHint: "Met een koffer tellen deze items als ingepakt.",
+  transferTextCreates: "Nieuw: {names}.",
+  transferTextProblems: {
+    one: "{count} regel moet worden verbeterd.",
+    other: "{count} regels moeten worden verbeterd.",
+  },
+  transferTextSubmit: {
+    one: "{count} regel importeren",
+    other: "{count} regels importeren",
+  },
+  transferTextDone: {
+    one: "{count} regel geïmporteerd.",
+    other: "{count} regels geïmporteerd.",
+  },
+  transferTextTake: "“{name}” importeren",
+  transferTextEdit: "“{name}” wijzigen",
+  transferTextName: "Naam",
+  transferTextQuantity: "Aantal",
+  transferTextPerson: "Voor wie?",
+  transferTextNobody: "Iedereen",
+  transferTextSuitcase: "Koffer",
+  transferTextNoSuitcase: "Geen koffer",
+  transferTextNew: "{name} (nieuw)",
+  transferTextPacked: "Al in de koffer",
+  transferTextExists: "Bestaat al",
+  transferTextTwin:
+    "Hetzelfde als regel {number}: de aantallen worden opgeteld",
+  transferTextWhenExists: "Dit item bestaat al",
+  transferTextAdd: "Aantal optellen",
+  transferTextSeparate: "Apart aanmaken",
+  transferTextHeading: "Titel “{name}”",
+  transferTextIsTitle: "Gewone titel",
+  transferTextIsPerson: "Een persoon",
+  transferTextIsSuitcase: "Een koffer",
+  transferTextIsItem: "Een item",
+  transferTextProblemName: "De naam ontbreekt.",
+  transferTextProblemLong: "De naam is te lang: maximaal 80 tekens.",
+  transferTextProblemTarget:
+    "De naam van de persoon of van de koffer is te lang.",
+  transferTextProblemQuantity: "Het aantal gaat van 1 tot 999.",
+  transferExportTitle: "Alle gegevens exporteren",
+  transferExportHint:
+    "Een bestand om te bewaren, of om hier of in een andere Home Assistant over te nemen. Wie het heeft, kan het lezen.",
+  transferExportAction: "Exporteren",
+  transferExportAnyway: "Toch exporteren",
+  transferExportPending: {
+    one: "{count} wijziging is nog niet verzonden: die ontbreekt in het bestand.",
+    other:
+      "{count} wijzigingen zijn nog niet verzonden: die ontbreken in het bestand.",
+  },
+  transferExportStarted: "De download begint.",
+  transferExportOffline:
+    "Home Assistant reageert niet: er is niets geëxporteerd. Probeer het later opnieuw.",
+  transferFileHint:
+    "Een bestand gemaakt met “Alle gegevens exporteren”, hier of in een andere Home Assistant.",
+  transferFileChoose: "Bestand kiezen",
+  transferFileOther: "Ander bestand kiezen",
+  transferFileReading: "Bestand wordt gelezen…",
+  transferFileIn: "In het bestand",
+  transferFileSuitcases: { one: "{count} koffer", other: "{count} koffers" },
+  transferFileItems: { one: "{count} item", other: "{count} items" },
+  transferFilePersons: { one: "{count} persoon", other: "{count} personen" },
+  transferFileReminders: {
+    one: "{count} herinnering",
+    other: "{count} herinneringen",
+  },
+  transferFileDeparture: "Vertrek: {date}",
+  transferFilePhotos: { one: "{count} foto", other: "{count} foto's" },
+  transferFilePersonal: {
+    one: "{count} persoonlijke herinnering wordt overgeslagen: hier zou iedereen die zien.",
+    other:
+      "{count} persoonlijke herinneringen worden overgeslagen: hier zou iedereen ze zien.",
+  },
+  transferFileBadPhotos: {
+    one: "{count} foto kan niet worden gelezen en wordt overgeslagen.",
+    other: "{count} foto's kunnen niet worden gelezen en worden overgeslagen.",
+  },
+  transferFileKeptPhotos: "De foto van de kofferbak die hier al is, blijft.",
+  transferFileResult: "In deze lijst",
+  transferFileNew: {
+    one: "{count} element nog niet hier",
+    other: "{count} elementen nog niet hier",
+  },
+  transferFileChanged: {
+    one: "{count} wijziging, zodat het weer is zoals in het bestand",
+    other: "{count} wijzigingen, zodat het weer is zoals in het bestand",
+  },
+  transferFileLinked: "Spullen ingepakt of geplaatst zoals in het bestand",
+  transferFileNewPhotos: {
+    one: "{count} foto toegevoegd",
+    other: "{count} foto's toegevoegd",
+  },
+  transferFileKept:
+    "De rest van de lijst verandert niet, net als wat hier is gewijzigd nadat het bestand is gemaakt.",
+  transferFileNothing: "Alles uit dit bestand is al hier.",
+  transferFileAction: "Overnemen",
+  transferFileDone: "De inhoud van het bestand is overgenomen.",
+  transferFileDoneWithoutPhoto:
+    "De inhoud van het bestand is overgenomen, behalve de foto. Probeer het opnieuw voor de foto.",
+  transferFileErrorFormat:
+    "Dit is geen bestand gemaakt met “Alle gegevens exporteren”.",
+  transferFileErrorDamaged:
+    "Dit bestand is beschadigd of gewijzigd: er is niets overgenomen.",
+  transferFileErrorRecent:
+    "Dit bestand komt van een nieuwere versie. Werk “Suitcase List” bij in Home Assistant.",
+  transferFileErrorLarge: "Dit bestand is te groot om een export te zijn.",
 };

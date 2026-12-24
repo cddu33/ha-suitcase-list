@@ -1,8 +1,7 @@
-import type { Text } from "./index";
-import type { en } from "./en";
+import type { Texts } from "./index";
 
 // Complete, checked by the compiler.
-export const pl: Record<keyof typeof en, Text> = {
+export const pl: Texts = {
   // Shell
   appTitle: "Walizki",
   navSuitcases: "Walizki",
@@ -54,7 +53,6 @@ export const pl: Record<keyof typeof en, Text> = {
   moreOne: "O jeden więcej: {label}",
   errorNameBlank: "Wpisz nazwę.",
   notFound: "Ten element już nie istnieje. Być może został usunięty.",
-  discardTitle: "Wyjść bez zapisywania?",
   // Progress
   remainingOf: "Do spakowania: {remaining} z {planned}",
   allDone: {
@@ -251,7 +249,6 @@ export const pl: Record<keyof typeof en, Text> = {
   departureHint:
     "Opcjonalnie. Przypomnienia „Przed wyjazdem” zależą od tej daty.",
   departureRemove: "Usuń datę",
-  departureRemoved: "Usunięto datę wyjazdu",
   // Categories
   categoryClothing: "Ubrania",
   categoryShoes: "Buty",
@@ -271,4 +268,304 @@ export const pl: Record<keyof typeof en, Text> = {
   categoryPets: "Zwierzęta",
   categorySports: "Sport",
   categoryOther: "Inne",
+  // Trunk
+  trunkPlaceTrunk: "Bagażnik",
+  trunkPlaceCar: "Samochód",
+  trunkPlaceRoofBox: "Box dachowy",
+  trunkPlaces: "Gdzie są walizki?",
+  trunkDrawingTrunk: "Rysunek otwartego bagażnika widzianego z tyłu",
+  trunkDrawingCar: "Rysunek samochodu widzianego z góry, przód po prawej",
+  trunkDrawingRoofBox:
+    "Rysunek otwartego boxu dachowego widzianego z góry, przód po prawej",
+  trunkPhoto: "Zdjęcie bagażnika",
+  trunkPicture: "Miejsca: {place}",
+  trunkHint: "Dotknij obrazu w miejscu walizki.",
+  trunkHintMove: "Przeciągnij numer, aby go przesunąć.",
+  trunkMarker: "Numer {number}, {name}",
+  trunkMarkerHelp:
+    "Enter: zobacz walizkę. Strzałki: przesuń, z klawiszem Shift szybciej. Delete: usuń z miejsca.",
+  trunkPlaced: "Umieszczone tutaj",
+  trunkUnplaced: "Jeszcze bez miejsca",
+  trunkElsewhere: "Umieszczone gdzie indziej",
+  trunkNonePlaced: "Nie ma tu jeszcze żadnej walizki.",
+  trunkAllPlaced: "Wszystkie walizki mają swoje miejsce.",
+  trunkNoSuitcase: "Brak walizek na tej liście.",
+  trunkNumberIn: "{place}, nr {number}",
+  trunkPut: "Umieść",
+  trunkPutLabel: "Umieść „{name}”",
+  trunkPutHere: "Umieść tutaj",
+  trunkPutHereLabel: "Umieść „{name}” tutaj",
+  trunkPutting: "Dotknij na obrazie miejsca „{name}”.",
+  trunkPutMiddle: "Umieść na środku",
+  trunkMove: "Zmień miejsce",
+  trunkRemove: "Usuń z miejsca",
+  trunkOpen: "Otwórz walizkę",
+  trunkOpenLoose: "Zobacz rzecz",
+  trunkShow: "Pokaż numer {number}, {name}",
+  trunkContents: "Spakowane sztuki: {count}",
+  trunkEmpty: "Pusta",
+  trunkChoose: "Co tu umieścić?",
+  trunkDone: "„{name}” ma swoje miejsce.",
+  trunkRemoved: "„{name}” nie ma już miejsca.",
+  trunkPosition: "{name}: {x}% od lewej, {y}% od góry.",
+  trunkDuplicate:
+    "Numer {number} jest użyty kilka razy. Usuń z miejsca jedną z tych walizek, a potem umieść ją ponownie.",
+  trunkPhotoOffer: "Wolisz prawdziwe zdjęcie?",
+  trunkPhotoTake: "Zrób zdjęcie",
+  trunkPhotoPick: "Wybierz zdjęcie",
+  trunkPhotoTakeNew: "Zrób nowe zdjęcie",
+  trunkPhotoPickNew: "Wybierz inne zdjęcie",
+  trunkPhotoDelete: "Usuń zdjęcie",
+  trunkPhotoEveryone: "Zobaczą je wszyscy użytkownicy tego Home Assistanta.",
+  trunkPhotoRestricted: "Zobaczą je tylko osoby z dostępem do tej listy.",
+  trunkPhotoPreparing: "Przygotowywanie zdjęcia…",
+  trunkPhotoSending: "Wysyłanie zdjęcia…",
+  trunkPhotoDeleting: "Usuwanie zdjęcia…",
+  trunkPhotoComing: "Zdjęcie jest pobierane…",
+  trunkPhotoLate: "Nie pojawia się? Dodaj nowe: numery są zachowane.",
+  trunkPhotoLateReader: "Może pochodzi z urządzenia bez połączenia.",
+  trunkPhotoBroken: "Nie można pokazać tego zdjęcia.",
+  trunkPhotoBrokenHint: "Dodaj nowe: numery są zachowane.",
+  trunkErrorTooLarge: "To zdjęcie jest za duże: maksymalnie 50 MB.",
+  trunkErrorUnreadable: "Nie można odczytać tego zdjęcia. Wybierz inne.",
+  trunkErrorRefused: "Home Assistant odrzucił zdjęcie.",
+  trunkErrorNotSent:
+    "Zdjęcie nie zostało wysłane. Sprawdź połączenie i spróbuj ponownie.",
+  trunkErrorNotDeleted: "Zdjęcie nie zostało usunięte. Spróbuj ponownie.",
+  trunkErrorNotSaved: "Zmiana nie została zapisana. Spróbuj ponownie później.",
+  trunkKeepTitle: "Zostawić numery?",
+  trunkKeepBody:
+    "Zostaną w tych samych miejscach, ale mogą już nie pasować do nowego zdjęcia.",
+  trunkKeepPreview: "Nowe zdjęcie",
+  trunkKeepYes: "Zostaw numery",
+  trunkKeepNo: "Usuń numery",
+  trunkDeleteTitle: "Usunąć zdjęcie?",
+  trunkDeleteBody:
+    "Tego nie można cofnąć. Zamiast zdjęcia pojawi się rysunek, a numery zostaną zachowane.",
+  trunkZoomIn: "Powiększ",
+  trunkZoomOut: "Pomniejsz",
+  trunkZoomLevel: "{percent}%",
+  trunkZoomReset: "Normalny rozmiar",
+  trunkFull: "Pełny ekran",
+  trunkFullExit: "Zamknij pełny ekran",
+  // Lists
+  listsTitle: "Listy",
+  listsOpened: "Otwarta",
+  listsRestricted: "Ograniczony dostęp",
+  listsReadOnly: "Tylko odczyt",
+  listsMore: "Więcej działań dla „{name}”",
+  listsNew: "Nowa lista",
+  listsName: "Nazwa listy",
+  listsRestrict: "Ogranicz dostęp",
+  listsRestrictHint: "Potem wybierzesz, kto może ją otworzyć.",
+  listsCreate: "Utwórz",
+  listsCreated: "Utworzono listę „{name}”.",
+  listsRename: "Zmień nazwę",
+  listsRenameTitle: "Zmień nazwę listy",
+  listsDeleteTitle: "Usunąć „{name}”?",
+  listsDeleteBody:
+    "Jej walizki, rzeczy, osoby i przypomnienia zostaną usunięte dla wszystkich. Tego nie można cofnąć.",
+  listsDeleted: "Usunięto listę „{name}”.",
+  listsAccess: "Kto może ją otworzyć",
+  listsAccessAll: "Wszyscy, którzy mają dostęp do Suitcase List",
+  listsAccessSome: "Tylko wybrane osoby",
+  listsAccessNote:
+    "Administratorzy i osoba, która utworzyła listę, zawsze mają dostęp.",
+  listsAccessSaved: "Dostęp zapisany.",
+  listsNoUsers: "Nie ma innego użytkownika do wyboru.",
+  listsRoleNone: "Brak dostępu",
+  listsRoleViewer: "Może przeglądać",
+  listsRoleEditor: "Może zmieniać",
+  listsOnlyViewer:
+    "Ustawienia integracji pozwalają tej osobie tylko przeglądać.",
+  listsErrorName: "Nadaj liście nazwę, maksymalnie 60 znaków.",
+  listsErrorOffline: "Home Assistant nie odpowiada. Spróbuj później.",
+  listsErrorRefused:
+    "Home Assistant odmówił: nie masz już do tego prawa albo lista zmieniła się w międzyczasie.",
+  listsErrorDelete:
+    "Home Assistant odmówił. Ostatniej listy nie można usunąć, a listę mogą usunąć tylko administratorzy i osoba, która ją utworzyła.",
+  listsErrorTooMany: "Jest już za dużo list. Najpierw usuń jedną z nich.",
+  listsErrorUnknown: "Home Assistant nie mógł tego zrobić. Spróbuj ponownie.",
+  // Import and export
+  transferErrorOffline:
+    "Home Assistant nie odpowiada: nic nie przeniesiono. Spróbuj później.",
+  transferErrorRefused:
+    "Home Assistant odmówił. Być może nie masz już prawa zmieniać tej listy.",
+  transferErrorTooMany: "Na tej liście nie ma już dość miejsca.",
+  transferTextTitle: "Importuj zapisaną listę",
+  transferTextIntro:
+    "Wklej listę, na przykład notatkę z Google Keep, albo otwórz plik .txt lub .csv. Sprawdzasz wszystko, zanim zostanie dodane.",
+  transferTextLabel: "Twoja lista, jedna rzecz w wierszu",
+  transferTextExample:
+    "Niebieska walizka:\n5 T-shirtów\n3 pary skarpet\n[ ] paszport\n[x] ładowarka",
+  transferTextFile: "Otwórz plik",
+  transferTextCheck: "Sprawdź listę",
+  transferTextErrorEmpty:
+    "Nie znaleziono rzeczy. Wpisz jedną rzecz w każdym wierszu.",
+  transferTextErrorTooLarge:
+    "Ta lista jest za duża: maksymalnie 1 MB. Podziel ją.",
+  transferTextErrorTooManyLines:
+    "Ta lista jest za długa: maksymalnie 1000 wierszy. Podziel ją.",
+  transferTextErrorUnreadable:
+    "Nie można odczytać tego pliku. Wybierz plik .txt lub .csv. Plik Excela trzeba najpierw zapisać jako CSV.",
+  transferTextErrorOpenQuote:
+    "W tym pliku brakuje zamykającego cudzysłowu. Popraw plik i spróbuj ponownie.",
+  transferTextIgnored: {
+    one: "{count} nieznana kolumna nie zostanie zaimportowana.",
+    few: "{count} nieznane kolumny nie zostaną zaimportowane.",
+    many: "{count} nieznanych kolumn nie zostanie zaimportowanych.",
+    other: "{count} nieznanej kolumny nie zostanie zaimportowane.",
+  },
+  transferTextExisting: {
+    one: "{count} rzecz już istnieje dla tej samej osoby. Nie jest zaznaczona.",
+    few: "{count} rzeczy już istnieją dla tych samych osób. Nie są zaznaczone.",
+    many: "{count} rzeczy już istnieje dla tych samych osób. Nie są zaznaczone.",
+    other:
+      "{count} rzeczy już istnieje dla tych samych osób. Nie są zaznaczone.",
+  },
+  transferTextTicked: "Importuj też już zaznaczone pola ({count})",
+  transferTextTickedHint:
+    "Jeśli mają walizkę, te rzeczy liczą się jako spakowane.",
+  transferTextCreates: "Do utworzenia: {names}.",
+  transferTextProblems: {
+    one: "{count} wiersz wymaga poprawy.",
+    few: "{count} wiersze wymagają poprawy.",
+    many: "{count} wierszy wymaga poprawy.",
+    other: "{count} wiersza wymaga poprawy.",
+  },
+  transferTextSubmit: {
+    one: "Importuj {count} wiersz",
+    few: "Importuj {count} wiersze",
+    many: "Importuj {count} wierszy",
+    other: "Importuj {count} wiersza",
+  },
+  transferTextDone: {
+    one: "Zaimportowano {count} wiersz.",
+    few: "Zaimportowano {count} wiersze.",
+    many: "Zaimportowano {count} wierszy.",
+    other: "Zaimportowano {count} wiersza.",
+  },
+  transferTextTake: "Importuj „{name}”",
+  transferTextEdit: "Zmień „{name}”",
+  transferTextName: "Nazwa",
+  transferTextQuantity: "Ilość",
+  transferTextPerson: "Dla kogo?",
+  transferTextNobody: "Wszyscy",
+  transferTextSuitcase: "Walizka",
+  transferTextNoSuitcase: "Bez walizki",
+  transferTextNew: "{name} (do utworzenia)",
+  transferTextPacked: "Już w walizce",
+  transferTextExists: "Już istnieje",
+  transferTextTwin: "Tak samo jak wiersz {number}: ilości się sumują",
+  transferTextWhenExists: "Ta rzecz już istnieje",
+  transferTextAdd: "Dodaj ilość",
+  transferTextSeparate: "Utwórz osobno",
+  transferTextHeading: "Tytuł „{name}”",
+  transferTextIsTitle: "Zwykły tytuł",
+  transferTextIsPerson: "Osoba",
+  transferTextIsSuitcase: "Walizka",
+  transferTextIsItem: "Rzecz",
+  transferTextProblemName: "Brakuje nazwy.",
+  transferTextProblemLong: "Nazwa jest za długa: maksymalnie 80 znaków.",
+  transferTextProblemTarget: "Nazwa osoby lub walizki jest za długa.",
+  transferTextProblemQuantity: "Ilość wynosi od 1 do 999.",
+  transferExportTitle: "Eksportuj wszystkie dane",
+  transferExportHint:
+    "Plik do zachowania albo do przeniesienia tutaj lub do innego Home Assistant. Każdy, kto go ma, może go przeczytać.",
+  transferExportAction: "Eksportuj",
+  transferExportAnyway: "Eksportuj mimo to",
+  transferExportPending: {
+    one: "{count} zmiana nie została jeszcze wysłana: zabraknie jej w pliku.",
+    few: "{count} zmiany nie zostały jeszcze wysłane: zabraknie ich w pliku.",
+    many: "{count} zmian nie zostało jeszcze wysłanych: zabraknie ich w pliku.",
+    other: "{count} zmiany nie zostało jeszcze wysłane: zabraknie ich w pliku.",
+  },
+  transferExportStarted: "Pobieranie się rozpoczyna.",
+  transferExportOffline:
+    "Home Assistant nie odpowiada: nic nie wyeksportowano. Spróbuj później.",
+  transferFileHint:
+    "Plik utworzony przez „Eksportuj wszystkie dane”, tutaj lub w innym Home Assistant.",
+  transferFileChoose: "Wybierz plik",
+  transferFileOther: "Wybierz inny plik",
+  transferFileReading: "Odczytywanie pliku…",
+  transferFileIn: "W pliku",
+  transferFileSuitcases: {
+    one: "{count} walizka",
+    few: "{count} walizki",
+    many: "{count} walizek",
+    other: "{count} walizki",
+  },
+  transferFileItems: {
+    one: "{count} rzecz",
+    few: "{count} rzeczy",
+    many: "{count} rzeczy",
+    other: "{count} rzeczy",
+  },
+  transferFilePersons: {
+    one: "{count} osoba",
+    few: "{count} osoby",
+    many: "{count} osób",
+    other: "{count} osoby",
+  },
+  transferFileReminders: {
+    one: "{count} przypomnienie",
+    few: "{count} przypomnienia",
+    many: "{count} przypomnień",
+    other: "{count} przypomnienia",
+  },
+  transferFileDeparture: "Wyjazd: {date}",
+  transferFilePhotos: {
+    one: "{count} zdjęcie",
+    few: "{count} zdjęcia",
+    many: "{count} zdjęć",
+    other: "{count} zdjęcia",
+  },
+  transferFilePersonal: {
+    one: "{count} osobiste przypomnienie zostanie pominięte: tutaj wszyscy by je widzieli.",
+    few: "{count} osobiste przypomnienia zostaną pominięte: tutaj wszyscy by je widzieli.",
+    many: "{count} osobistych przypomnień zostanie pominiętych: tutaj wszyscy by je widzieli.",
+    other:
+      "{count} osobistego przypomnienia zostanie pominięte: tutaj wszyscy by je widzieli.",
+  },
+  transferFileBadPhotos: {
+    one: "{count} zdjęcia nie można odczytać i zostanie pominięte.",
+    few: "{count} zdjęć nie można odczytać i zostaną pominięte.",
+    many: "{count} zdjęć nie można odczytać i zostaną pominięte.",
+    other: "{count} zdjęcia nie można odczytać i zostanie pominięte.",
+  },
+  transferFileKeptPhotos: "Zdjęcie bagażnika, które już tu jest, pozostaje.",
+  transferFileResult: "Na tej liście",
+  transferFileNew: {
+    one: "{count} element, którego jeszcze tu nie ma",
+    few: "{count} elementy, których jeszcze tu nie ma",
+    many: "{count} elementów, których jeszcze tu nie ma",
+    other: "{count} elementu, którego jeszcze tu nie ma",
+  },
+  transferFileChanged: {
+    one: "{count} zmiana, aby było znowu jak w pliku",
+    few: "{count} zmiany, aby było znowu jak w pliku",
+    many: "{count} zmian, aby było znowu jak w pliku",
+    other: "{count} zmiany, aby było znowu jak w pliku",
+  },
+  transferFileLinked: "Rzeczy spakowane lub umieszczone jak w pliku",
+  transferFileNewPhotos: {
+    one: "{count} dodane zdjęcie",
+    few: "{count} dodane zdjęcia",
+    many: "{count} dodanych zdjęć",
+    other: "{count} dodanego zdjęcia",
+  },
+  transferFileKept:
+    "Reszta listy się nie zmienia, podobnie jak to, co zmieniono tutaj po utworzeniu pliku.",
+  transferFileNothing: "Wszystko z tego pliku już tu jest.",
+  transferFileAction: "Przenieś",
+  transferFileDone: "Zawartość pliku została przeniesiona.",
+  transferFileDoneWithoutPhoto:
+    "Zawartość pliku została przeniesiona, oprócz zdjęcia. Spróbuj ponownie dla zdjęcia.",
+  transferFileErrorFormat:
+    "To nie jest plik utworzony przez „Eksportuj wszystkie dane”.",
+  transferFileErrorDamaged:
+    "Ten plik jest uszkodzony lub został zmieniony: nic nie przeniesiono.",
+  transferFileErrorRecent:
+    "Ten plik pochodzi z nowszej wersji. Zaktualizuj „Suitcase List” w Home Assistant.",
+  transferFileErrorLarge: "Ten plik jest za duży jak na eksport.",
 };

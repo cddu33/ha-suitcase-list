@@ -20,7 +20,7 @@ interface Box {
 }
 
 /** Four decimals: finer than a pixel of the largest photo. */
-export function clamp(value: number): number {
+function clamp(value: number): number {
   return Math.round(Math.min(1, Math.max(0, value)) * 10_000) / 10_000;
 }
 

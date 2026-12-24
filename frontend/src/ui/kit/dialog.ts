@@ -15,6 +15,9 @@ export class SlDialog extends LitElement {
   /** What was typed must not be lost by a tap next to the dialog. */
   @property({ type: Boolean }) sticky = false;
 
+  /** The address already opens and closes it: no other step for the back button. */
+  @property({ type: Boolean }) addressed = false;
+
   @state() private isOpen = false;
   @query("dialog") private plain?: HTMLDialogElement;
 
@@ -23,6 +26,7 @@ export class SlDialog extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (this.addressed) return;
     // The back button closes the dialog and stays on the page.
     history.pushState({ ...history.state, slDialog: true }, "");
     this.hasEntry = true;

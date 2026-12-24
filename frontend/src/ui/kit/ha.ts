@@ -192,7 +192,7 @@ export function textField(options: {
       ></ha-input>`;
 }
 
-export interface Option {
+interface Option {
   value: string;
   label: string;
 }

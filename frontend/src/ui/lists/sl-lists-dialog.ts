@@ -10,15 +10,9 @@ import type {
   OpenList,
 } from "../../data/types";
 import { clean, lengthOf } from "../../transfer/names";
-import {
-  button,
-  codeOf,
-  DialogElement,
-  icon,
-  kitStyles,
-  notice,
-  textField,
-} from "../transfer/kit";
+import { codeOf, DialogElement, dialogStyles } from "../kit/dialog-element";
+import { alert, button, icon, textField, toggle } from "../kit/ha";
+import { Watcher } from "../watcher";
 
 const MAX_NAME = 60;
 
@@ -31,7 +25,7 @@ type Step =
 const ERRORS: Record<ErrorCode, string> = {
   disconnected: "listsErrorOffline",
   refused: "listsErrorRefused",
-  access_lost: "listsErrorLost",
+  access_lost: "listLost",
   too_many: "listsErrorTooMany",
   invalid: "listsErrorName",
   unknown: "listsErrorUnknown",
@@ -59,29 +53,9 @@ export class SlListsDialog extends DialogElement {
   @state() private error: string | null = null;
   @state() private isBusy = false;
 
-  private listened?: Lists | undefined;
-  private readonly onChange = () => this.requestUpdate();
-
-  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
-    super.willUpdate(changed);
-    if (changed.has("lists")) this.listen(this.lists);
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.listen(this.lists);
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.listen(undefined);
-  }
-
-  private listen(lists: Lists | undefined): void {
-    if (this.listened === lists) return;
-    this.listened?.removeEventListener("change", this.onChange);
-    lists?.addEventListener("change", this.onChange);
-    this.listened = lists;
+  constructor() {
+    super();
+    new Watcher(this, () => this.lists);
   }
 
   protected override onOpen(): void {
@@ -89,7 +63,7 @@ export class SlListsDialog extends DialogElement {
   }
 
   private nameOf(info: ListInfo): string {
-    return info.name ?? this.t("listsFirst");
+    return info.name ?? this.t("listMain");
   }
 
   private show(step: Step): void {
@@ -146,17 +120,19 @@ export class SlListsDialog extends DialogElement {
     return null;
   }
 
-  private create(): void {
+  private async create(): Promise<void> {
     const name = this.checkedName();
     if (!name) return;
-    void this.run(async (lists) => {
-      const id = await lists.create(name, this.isRestricted);
-      this.toast(this.t("listsCreated", { name }));
-      // Restricted: nobody else can open it before being chosen.
-      if (this.isRestricted && lists.all?.some((one) => one.id === id)) {
-        this.show({ kind: "access", id });
-      } else this.openList(id);
+    let created: string | undefined;
+    await this.run(async (lists) => {
+      created = await lists.create(name, this.isRestricted);
     });
+    if (!created) return;
+    this.toast(this.t("listsCreated", { name }));
+    // Restricted: nobody else can open it before being chosen.
+    if (this.isRestricted && this.lists?.all?.some(({ id }) => id === created))
+      this.show({ kind: "access", id: created });
+    else this.openList(created);
   }
 
   private rename(id: string): void {
@@ -211,40 +187,34 @@ export class SlListsDialog extends DialogElement {
 
   protected override render() {
     const { step, t } = this;
-    const error = this.error ? notice("error", t(this.error)) : nothing;
+    const error = this.error
+      ? alert({ type: "error", text: t(this.error) })
+      : nothing;
     const cancel = {
-      label: t("listsCancel"),
+      label: t("cancel"),
       onClick: () => this.show({ kind: "all" }),
-      isPlain: true,
-      isDisabled: this.isBusy,
+      look: "plain" as const,
+      disabled: this.isBusy,
     };
     if (step.kind === "all") return this.renderAll();
     if (step.kind === "create") {
       return this.dialog({
         title: t("listsNew"),
         isSticky: this.name !== "",
-        content: html`${this.renderName(() => this.create())}
-          <label class="choice">
-            <input
-              type="checkbox"
-              .checked=${this.isRestricted}
-              @change=${(event: Event) => {
-                this.isRestricted = (event.target as HTMLInputElement).checked;
-              }}
-            />
-            <span
-              >${t("listsRestrict")}<br /><span class="secondary"
-                >${t("listsRestrictHint")}</span
-              ></span
-            >
-          </label>
-          ${error}`,
+        content: html`${this.renderName(() => void this.create())}
+        ${toggle({
+          label: t("listsRestrict"),
+          hint: t("listsRestrictHint"),
+          checked: this.isRestricted,
+          onChange: (checked) => (this.isRestricted = checked),
+        })}
+        ${error}`,
         actions: [
           cancel,
           {
             label: t("listsCreate"),
-            onClick: () => this.create(),
-            isDisabled: this.isBusy || !clean(this.name),
+            onClick: () => void this.create(),
+            disabled: this.isBusy || !clean(this.name),
           },
         ],
       });
@@ -255,10 +225,10 @@ export class SlListsDialog extends DialogElement {
     if (!info || !isAllowed) {
       return this.dialog({
         title: t("listsTitle"),
-        content: notice(
-          "error",
-          t(info ? "listsErrorRefused" : "listsErrorLost"),
-        ),
+        content: alert({
+          type: "error",
+          text: t(info ? "listsErrorRefused" : "listLost"),
+        }),
         actions: [{ ...cancel, label: t("listsTitle") }],
       });
     }
@@ -270,9 +240,9 @@ export class SlListsDialog extends DialogElement {
         actions: [
           cancel,
           {
-            label: t("listsSave"),
+            label: t("save"),
             onClick: () => this.rename(step.id),
-            isDisabled: this.isBusy || !clean(this.name),
+            disabled: this.isBusy || !clean(this.name),
           },
         ],
       });
@@ -285,10 +255,10 @@ export class SlListsDialog extends DialogElement {
         actions: [
           cancel,
           {
-            label: t("listsDelete"),
+            label: t("delete"),
             onClick: () => this.removeList(info),
-            isDanger: true,
-            isDisabled: this.isBusy,
+            danger: true,
+            disabled: this.isBusy,
           },
         ],
       });
@@ -301,14 +271,14 @@ export class SlListsDialog extends DialogElement {
         cancel,
         this.users
           ? {
-              label: t("listsSave"),
+              label: t("save"),
               onClick: () => this.saveAccess(step.id),
-              isDisabled: this.isBusy,
+              disabled: this.isBusy,
             }
           : {
-              label: t("listsRetry"),
+              label: t("retry"),
               onClick: () => this.show({ kind: "access", id: step.id }),
-              isDisabled: this.isBusy,
+              disabled: this.isBusy,
             },
       ],
     });
@@ -320,9 +290,9 @@ export class SlListsDialog extends DialogElement {
     return this.dialog({
       title: t("listsTitle"),
       content: !all
-        ? html`<p class="secondary" role="status">${t("listsLoading")}</p>`
+        ? html`<p class="secondary" role="status">${t("loading")}</p>`
         : all.length === 0
-          ? html`<p>${t("listsNone")}</p>`
+          ? html`<p>${t("listNone")}</p>`
           : html`<ul class="lists">
               ${repeat(
                 all,
@@ -381,7 +351,7 @@ export class SlListsDialog extends DialogElement {
                   this.expanded = isExpanded ? null : id;
                 }}
               >
-                ${icon("more")}
+                ${icon("dots")}
               </button>`
             : nothing
         }
@@ -394,7 +364,7 @@ export class SlListsDialog extends DialogElement {
                   ? button({
                       label: t("listsRename"),
                       onClick: () => this.show({ kind: "rename", id }),
-                      isPlain: true,
+                      look: "plain",
                     })
                   : nothing
               }
@@ -403,13 +373,13 @@ export class SlListsDialog extends DialogElement {
                   ? html`${button({
                       label: t("listsAccess"),
                       onClick: () => this.show({ kind: "access", id }),
-                      isPlain: true,
+                      look: "plain",
                     })}
                     ${button({
-                      label: t("listsDelete"),
+                      label: t("delete"),
                       onClick: () => this.show({ kind: "delete", id }),
-                      isPlain: true,
-                      isDanger: true,
+                      look: "plain",
+                      danger: true,
                     })}`
                   : nothing
               }
@@ -420,16 +390,21 @@ export class SlListsDialog extends DialogElement {
   }
 
   private renderName(onEnter: () => void) {
-    return textField({
-      label: this.t("listsName"),
-      value: this.name,
-      maxLength: MAX_NAME,
-      onInput: (value) => {
-        this.name = value;
-        this.error = null;
-      },
-      onEnter,
-    });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Enter" && !event.isComposing) onEnter();
+    };
+    return html`<div @keydown=${onKey}>
+      ${textField({
+        label: this.t("listsName"),
+        value: this.name,
+        maxLength: MAX_NAME,
+        autofocus: true,
+        onInput: (value) => {
+          this.name = value;
+          this.error = null;
+        },
+      })}
+    </div>`;
   }
 
   private renderAccess(info: ListInfo) {
@@ -456,9 +431,7 @@ export class SlListsDialog extends DialogElement {
           : !users
             ? this.error
               ? nothing
-              : html`<p class="secondary" role="status">
-                  ${t("listsLoading")}
-                </p>`
+              : html`<p class="secondary" role="status">${t("loading")}</p>`
             : html`${
                   users.length === 0
                     ? html`<p>${t("listsNoUsers")}</p>`
@@ -485,7 +458,7 @@ export class SlListsDialog extends DialogElement {
     ];
     if (canWrite) options.push(["editor", t("listsRoleEditor")]);
     return html`<li>
-      <label class="user">
+      <label class="field user">
         <span
           >${name}${
             canWrite
@@ -513,7 +486,7 @@ export class SlListsDialog extends DialogElement {
   }
 
   static override styles = [
-    kitStyles,
+    ...dialogStyles,
     css`
       .lists > li {
         border-radius: 12px;
@@ -533,6 +506,8 @@ export class SlListsDialog extends DialogElement {
         align-items: center;
       }
       .open {
+        color: inherit;
+        font: inherit;
         flex: 1;
         display: flex;
         align-items: center;
@@ -561,8 +536,8 @@ export class SlListsDialog extends DialogElement {
         gap: 4px;
         padding: 0 8px 8px 40px;
       }
-      .user {
-        display: flex;
+      .field.user {
+        flex-direction: row;
         align-items: center;
         gap: 12px;
         padding: 8px 0;
@@ -571,9 +546,23 @@ export class SlListsDialog extends DialogElement {
         flex: 1;
         min-width: 0;
       }
-      .user select {
+      .field.user select {
         width: auto;
         max-width: 55%;
+      }
+      .choice {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 48px;
+        cursor: pointer;
+      }
+      .choice input {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--primary-color);
       }
     `,
   ];

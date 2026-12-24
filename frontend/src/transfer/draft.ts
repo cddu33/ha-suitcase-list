@@ -63,12 +63,12 @@ export type Resolved = (
 
 const MAX_NAME = 80;
 const MAX_PERSON = 40;
-export const OTHER_CATEGORY = "other";
+const OTHER_CATEGORY = "other";
 
 type Named = readonly { id: string; name: string }[];
 
 /** Finds the person or the suitcase of that name, or proposes to create it. */
-export function targetOf(name: string, known: Named): Target {
+function targetOf(name: string, known: Named): Target {
   const key = plain(name);
   const found = known.find((one) => plain(one.name) === key);
   return found ? { id: found.id, name: found.name } : { id: null, name };

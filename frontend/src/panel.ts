@@ -1,4 +1,4 @@
-import { createLists } from "./data";
+import { SyncedLists } from "./data/lists";
 import type { Hass, Lists } from "./data/types";
 import type { HaRoute } from "./ui/route";
 import { SlShell } from "./ui/shell";
@@ -10,7 +10,7 @@ class SuitcaseListPage extends HTMLElement {
 
   set hass(hass: Hass) {
     this.shell.hass = hass;
-    this.lists ??= createLists(hass);
+    this.lists ??= new SyncedLists(hass);
     this.shell.lists = this.lists;
   }
 

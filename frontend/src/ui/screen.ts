@@ -1,8 +1,9 @@
-import { type CSSResultGroup, LitElement, type PropertyValues } from "lit";
+import { type CSSResultGroup, LitElement } from "lit";
 import { property } from "lit/decorators.js";
 import type { Hass, Lists, OpenList, Snapshot, Undo } from "../data/types";
 import type { Translate } from "./i18n";
 import { styles } from "./kit/styles";
+import { Watcher } from "./watcher";
 
 /** Base of the pages: receives the list, and shows each of its changes. */
 export class Screen extends LitElement {
@@ -13,8 +14,10 @@ export class Screen extends LitElement {
   @property({ attribute: false }) list!: OpenList;
   @property({ attribute: false }) t!: Translate;
 
-  private heard?: OpenList;
-  private onChange = (): void => this.requestUpdate();
+  constructor() {
+    super();
+    new Watcher(this, () => this.list);
+  }
 
   protected get data(): Snapshot {
     // The shell shows no page before the first load.
@@ -23,27 +26,6 @@ export class Screen extends LitElement {
 
   protected get canWrite(): boolean {
     return this.list.info.canWrite;
-  }
-
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.listen(this.list);
-  }
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.listen(undefined);
-  }
-
-  protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("list") && this.isConnected) this.listen(this.list);
-  }
-
-  private listen(list: OpenList | undefined): void {
-    if (this.heard === list) return;
-    this.heard?.removeEventListener("change", this.onChange);
-    this.heard = list;
-    list?.addEventListener("change", this.onChange);
   }
 
   /** `replace`: the back button then ignores the current address. */

@@ -2,7 +2,7 @@
 import type { OpenList } from "../../data/types";
 import { ListError } from "../../data/types";
 
-export type PhotoState =
+type PhotoState =
   | { readonly kind: "none" }
   /** Another device sent its row before its content, or it is being read. */
   | { readonly kind: "coming"; readonly isLate: boolean }

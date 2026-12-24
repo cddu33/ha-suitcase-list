@@ -2,7 +2,7 @@ import { parseCsv, separatorOf } from "./csv";
 import { TextError } from "./decode";
 import { clean, plain } from "./names";
 
-export const MAX_LINES = 1000;
+const MAX_LINES = 1000;
 export const MAX_QUANTITY = 999;
 
 export interface ParsedItem {

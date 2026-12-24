@@ -2,7 +2,7 @@
 // it was taken.
 import { ListError } from "./types";
 
-export const MAX_SIDE = 2048;
+const MAX_SIDE = 2048;
 export const MAX_BYTES = 900 * 1024;
 
 const QUALITIES = [0.85, 0.75, 0.65];

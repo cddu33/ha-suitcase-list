@@ -1,6 +1,8 @@
 // The catalog of usual items, from the files that the integration already serves.
 // It only suggests names: without it, everything can still be typed.
 
+import { LANGUAGES } from "../i18n";
+
 export interface Article {
   key: string;
   label: string;
@@ -12,7 +14,6 @@ export interface Article {
 type Labels = Record<string, { label: string; synonyms: string[] }>;
 
 const FOLDER = "./catalog/";
-const LANGUAGES = ["de", "en", "es", "fr", "it", "nl", "pl", "pt"];
 const MAX_FOUND = 6;
 
 const known = new Map<string, Promise<Article[]>>();

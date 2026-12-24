@@ -2,12 +2,12 @@
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const LOCAL_TIME = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/;
-const MAX_COUNT = 1_000_000_000;
-const MAX_MINUTES_BEFORE_DEPARTURE = 30 * 24 * 60;
+export const MAX_COUNT = 1_000_000_000;
+export const MAX_MINUTES_BEFORE_DEPARTURE = 30 * 24 * 60;
 
-export type Check = (value: unknown) => boolean;
+type Check = (value: unknown) => boolean;
 
-export const isUuid = (value: unknown): value is string =>
+const isUuid = (value: unknown): value is string =>
   typeof value === "string" && UUID.test(value);
 
 const isInt = (value: unknown, low: number, high: number): boolean =>

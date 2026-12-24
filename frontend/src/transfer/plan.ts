@@ -15,7 +15,7 @@ export interface PlannedRow {
   data: StoredRow;
 }
 
-export interface ImportPlan {
+interface ImportPlan {
   rows: PlannedRow[];
   summary: ImportSummary;
 }

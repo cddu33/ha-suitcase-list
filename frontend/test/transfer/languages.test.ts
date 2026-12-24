@@ -1,9 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { createDraft, type HeadingDraft } from "../../src/transfer/draft";
 import { parseText, splitQuantity } from "../../src/transfer/parse";
-import { texts as lists } from "../../src/ui/lists/texts";
-import { plural } from "../../src/ui/transfer/kit";
-import { texts as transfer } from "../../src/ui/transfer/texts";
+import { ALL } from "../helpers/languages";
 import { Replica } from "../../src/data/replica";
 import { buildSnapshot } from "../../src/data/snapshot";
 import type { Snapshot } from "../../src/data/types";
@@ -11,88 +9,9 @@ import type { Snapshot } from "../../src/data/types";
 /** A list without anything. */
 const EMPTY = buildSnapshot(new Replica(), () => 0);
 
-type Dictionary = Record<string, string>;
-const LANGUAGES = ["fr", "en", "de", "es", "it", "nl", "pl", "pt"] as const;
-
-const placeholders = (text = "") => (text.match(/\{\w*\}/g) ?? []).sort();
-const formOf = (category: string) =>
-  category.charAt(0).toUpperCase() + category.slice(1);
-
-describe.each([
-  ["lists", lists],
-  ["transfer", transfer],
-])("the texts of %s", (_, texts) => {
-  const all = texts as Record<string, Dictionary>;
-  const english = all["en"]!;
-  const counted = Object.keys(english)
-    .filter((key) => key.endsWith("One"))
-    .map((key) => key.slice(0, -3))
-    .filter((key) => `${key}Other` in english);
-
-  test("exist in every language", () => {
-    expect(Object.keys(all).sort()).toEqual([...LANGUAGES].sort());
-  });
-
-  test.each(LANGUAGES)(
-    "have the same keys and placeholders: %s",
-    (language) => {
-      const own = all[language]!;
-      const extra = counted.flatMap((key) => [`${key}Few`, `${key}Many`]);
-      const keys = Object.keys(own).filter((key) => !extra.includes(key));
-      expect(keys).toEqual(Object.keys(english));
-      for (const [key, text] of Object.entries(own)) {
-        const model =
-          english[key] ?? english[key.replace(/(Few|Many)$/, "Other")];
-        expect(text.trim(), key).toBe(text);
-        expect(text, key).not.toBe("");
-        expect(placeholders(text), key).toEqual(placeholders(model));
-      }
-    },
-  );
-
-  test.each(LANGUAGES)(
-    "have the forms of the numbers up to 999: %s",
-    (language) => {
-      const rules = new Intl.PluralRules(language);
-      const used = new Set(
-        Array.from({ length: 1000 }, (__, count) =>
-          formOf(rules.select(count)),
-        ),
-      );
-      for (const key of counted) {
-        for (const form of used)
-          expect(all[language]).toHaveProperty(key + form);
-      }
-    },
-  );
-});
-
-test("the form follows the rules of the language, or is Other", () => {
-  const translate =
-    (language: string) =>
-    (key: string, args = {}) =>
-      (
-        (transfer as Record<string, Dictionary>)[language]?.[key] ?? key
-      ).replace(/\{(\w+)\}/g, (_, name: string) =>
-        String((args as Record<string, unknown>)[name]),
-      );
-  const suitcases = (language: string, count: number) =>
-    plural(translate(language), language, "transferFileSuitcases", count);
-  expect([1, 2, 5, 12, 22, 25].map((count) => suitcases("pl", count))).toEqual([
-    "1 walizka",
-    "2 walizki",
-    "5 walizek",
-    "12 walizek",
-    "22 walizki",
-    "25 walizek",
-  ]);
-  // "Many" in Spanish, where nobody wrote it.
-  expect(suitcases("es", 1_000_000)).toBe("1000000 maletas");
-});
-
 describe("a pasted list", () => {
-  test.each(LANGUAGES)("reads the example of the screen: %s", (language) => {
-    const parsed = parseText(transfer[language].transferTextExample);
+  test.each(Object.entries(ALL))("reads the example in %s", (_, texts) => {
+    const parsed = parseText(texts.transferTextExample as string);
     const draft = createDraft(parsed, EMPTY);
     expect(draft).toMatchObject([
       { kind: "heading", meaning: "suitcase" },

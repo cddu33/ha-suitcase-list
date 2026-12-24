@@ -1,6 +1,7 @@
-// Writes the whole page in one file, which Home Assistant loads as a module.
+// Writes the page, which Home Assistant loads as a module, and the texts of each
+// language, which the page loads when it needs them.
 import { createHash } from "node:crypto";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { build, context } from "esbuild";
 
@@ -13,7 +14,10 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const options = {
   absWorkingDir: root,
   entryPoints: ["src/panel.ts"],
-  outfile: "../custom_components/suitcase_list/frontend/panel.js",
+  outdir: "../custom_components/suitcase_list/frontend",
+  splitting: true,
+  // Without a hash: the address of the whole folder already changes.
+  chunkNames: "texts/[name]",
   bundle: true,
   format: "esm",
   target: "es2022",
@@ -25,6 +29,7 @@ const options = {
 if (process.argv.includes("--watch")) {
   await (await context({ ...options, sourcemap: "inline" })).watch();
 } else {
+  await rm(new URL("texts/", output), { recursive: true, force: true });
   await build(options);
   await writeFile(
     new URL("build.json", output),
@@ -35,11 +40,8 @@ if (process.argv.includes("--watch")) {
 /** Browsers keep the files for a month: other files must have another address. */
 async function hashFiles() {
   const hash = createHash("sha256");
-  const catalog = await readdir(new URL("catalog/", output));
-  const names = [
-    "panel.js",
-    ...catalog.sort().map((name) => `catalog/${name}`),
-  ];
+  const found = await readdir(output, { recursive: true });
+  const names = found.filter((name) => /\/|^panel\.js$/.test(name)).sort();
   for (const name of names) {
     hash.update(name).update(await readFile(new URL(name, output)));
   }

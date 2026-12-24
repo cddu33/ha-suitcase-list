@@ -1,28 +1,35 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Hass } from "../../src/data/types";
+import { readExport } from "../../src/transfer/file";
 import type { SlShell } from "../../src/ui/shell";
-import { createLists } from "./fake";
+import { World } from "../helpers/pages";
+import { exportedFile, toBytes } from "../helpers/samples";
 
 // Without the elements of Home Assistant: the page must also work like this.
 
+const world = new World();
 let shell: SlShell;
 
-const hass = {
+const home = {
   language: "en",
   localize: () => "",
   locale: { language: "en", time_format: "24", time_zone: "local" },
   config: { time_zone: "UTC" },
-  user: { id: "a", is_admin: true },
   states: {
-    "person.zoe": { attributes: { friendly_name: "Zoé", user_id: "z" } },
+    "person.zoe": {
+      attributes: {
+        friendly_name: "Zoé",
+        user_id: "0123456789abcdef0123456789abcdef",
+      },
+    },
     "person.lea": {
       attributes: { friendly_name: "léa ", entity_picture: "/lea.png" },
     },
     "person.max": { attributes: { friendly_name: "Max" } },
     "light.hall": { attributes: { friendly_name: "Hall" } },
   },
-} as unknown as Hass;
+} as unknown as Partial<Hass>;
 
 /** Everything shown, through the shadow roots. */
 function all(selector: string, root: ParentNode = shell.renderRoot): Element[] {
@@ -43,21 +50,28 @@ function show(path: string): void {
 }
 
 beforeEach(async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.useFakeTimers({ now: Date.UTC(2026, 5, 25), shouldAdvanceTime: true });
+  const { rows, exportedAt } = await readExport(toBytes(exportedFile()));
+  const { list } = await world.openPage();
+  await list.importRows(rows, exportedAt);
+  localStorage.clear();
   const { SlShell } = await import("../../src/ui/shell");
   shell = new SlShell();
-  shell.hass = hass;
-  shell.lists = createLists(hass);
+  const { lists, connection } = world.openLists();
+  shell.hass = { ...connection.hass(), ...home };
+  shell.lists = lists;
   show("items");
   document.body.append(shell);
   await vi.advanceTimersByTimeAsync(10_000);
   await vi.waitFor(() => expect(names().length).toBeGreaterThan(0));
 });
 
-afterEach(() => {
-  shell.remove();
-  vi.useRealTimers();
-});
+afterEach(() => shell.remove());
+
+function type(field: Element, value: string): void {
+  (field as HTMLInputElement).value = value;
+  field.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+}
 
 it("filters the items, though Home Assistant gives no new route", async () => {
   const before = names().length;
@@ -122,12 +136,74 @@ it("lets choose who is reminded", async () => {
   await vi.waitFor(() => expect(isChosen("Zoé")).toBe(true));
   expect(isChosen("Everyone")).toBe(false);
   const label = all("sl-reminder-dialog input")[0] ?? all("input")[0]!;
-  (label as HTMLInputElement).value = "Passports";
-  label.dispatchEvent(new Event("input"));
+  type(label, "Passports");
   buttonNamed("Add")!.click();
   await vi.waitFor(() =>
     expect(all(".secondary").map((one) => one.textContent)).toContain(
       "For Zoé",
     ),
   );
+});
+
+it("imports a pasted list, once it is checked", async () => {
+  show("settings/import");
+  await vi.waitFor(() => expect(all("textarea")).toHaveLength(1));
+  type(all("textarea")[0]!, "3 socks\ncharger");
+  await vi.waitFor(() =>
+    expect(buttonNamed("Check the list")!.disabled).toBe(false),
+  );
+  buttonNamed("Check the list")!.click();
+  await vi.waitFor(() => expect(buttonNamed("Import 2 lines")).toBeDefined());
+  buttonNamed("Import 2 lines")!.click();
+  await vi.waitFor(() => expect(all("sl-dialog")).toHaveLength(0));
+  show("items");
+  await vi.waitFor(() =>
+    expect(names()).toEqual(expect.arrayContaining(["Socks × 3", "Charger"])),
+  );
+});
+
+it("asks who can open a new private list", async () => {
+  show("settings/lists");
+  await vi.waitFor(() => expect(buttonNamed("New list")).toBeDefined());
+  buttonNamed("New list")!.click();
+  await vi.waitFor(() => expect(buttonNamed("Create")).toBeDefined());
+  type(all(".field input")[0]!, "Surprise");
+  (all("input[role=switch]")[0] as HTMLInputElement).click();
+  await vi.waitFor(() => expect(buttonNamed("Create")!.disabled).toBe(false));
+  buttonNamed("Create")!.click();
+  await vi.waitFor(() =>
+    expect(all(".user").map((one) => one.textContent)[0]).toContain("Nina"),
+  );
+});
+
+it("creates a list, opens it and deletes it", async () => {
+  show("settings/lists");
+  await vi.waitFor(() => expect(buttonNamed("New list")).toBeDefined());
+  buttonNamed("New list")!.click();
+  await vi.waitFor(() => expect(buttonNamed("Create")).toBeDefined());
+  expect(buttonNamed("Create")!.disabled).toBe(true);
+  type(all(".field input")[0]!, "Camping");
+  await vi.waitFor(() => expect(buttonNamed("Create")!.disabled).toBe(false));
+  buttonNamed("Create")!.click();
+  const title = () => shell.renderRoot.querySelector("h1")!.textContent;
+  await vi.waitFor(() => expect(title()).toContain("Camping"));
+  await vi.waitFor(() => expect(all("sl-dialog")).toHaveLength(0));
+
+  // Home Assistant gives the new address to the page.
+  show("suitcases");
+  await shell.updateComplete;
+  show("settings/lists");
+  const more = () =>
+    all(".icon-button").find((one) =>
+      one.getAttribute("aria-label")?.includes("Camping"),
+    ) as HTMLButtonElement | undefined;
+  await vi.waitFor(() => expect(more()).toBeDefined());
+  more()!.click();
+  await vi.waitFor(() => expect(buttonNamed("Delete")).toBeDefined());
+  buttonNamed("Delete")!.click();
+  await vi.waitFor(() =>
+    expect(all("sl-dialog h2")[0]!.textContent).toContain("Camping"),
+  );
+  buttonNamed("Delete")!.click();
+  await vi.waitFor(() => expect(world.server.lists.size).toBe(1));
 });

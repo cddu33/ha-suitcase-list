@@ -1,6 +1,11 @@
 import { css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import type { ErrorCode, Hass } from "../../data/types";
+import type {
+  ErrorCode,
+  Hass,
+  ImportSummary,
+  OpenList,
+} from "../../data/types";
 import {
   FileError,
   MAX_FILE_BYTES,
@@ -8,9 +13,9 @@ import {
   type ExportedFile,
   type FileIssue,
 } from "../../transfer/file";
-import type { ImportSummary, OpenList } from "../../data/types";
-import { codeOf, DialogElement, kitStyles, notice, plural } from "./kit";
-import { ListWatcher } from "./list-watcher";
+import { codeOf, DialogElement, dialogStyles } from "../kit/dialog-element";
+import { alert } from "../kit/ha";
+import { Watcher } from "../watcher";
 
 const ISSUES: Record<FileIssue, string> = {
   not_an_export: "transferFileErrorFormat",
@@ -24,8 +29,8 @@ export const WRITE_ERRORS: Record<ErrorCode, string> = {
   refused: "transferErrorRefused",
   access_lost: "transferErrorRefused",
   too_many: "transferErrorTooMany",
-  invalid: "transferErrorUnknown",
-  unknown: "transferErrorUnknown",
+  invalid: "listsErrorUnknown",
+  unknown: "listsErrorUnknown",
 };
 
 /** Reads a file made by `sl-export`, shows what it would do, then does it. */
@@ -44,7 +49,7 @@ export class SlFileImport extends DialogElement {
 
   constructor() {
     super();
-    new ListWatcher(this);
+    new Watcher(this, () => this.list);
   }
 
   protected override onOpen(): void {
@@ -133,10 +138,10 @@ export class SlFileImport extends DialogElement {
     const hasChanges =
       summary !== null && summary.added + summary.changed + photos > 0;
     return this.dialog({
-      title: t("transferFileTitle"),
+      title: t("importFile"),
       isSticky: this.isBusy,
       content: !canWrite
-        ? notice("info", t("transferReadOnly"))
+        ? alert({ text: t("readOnly") })
         : html`${file ? nothing : html`<p>${t("transferFileHint")}</p>`}
             <label class="file ${this.isBusy ? "disabled" : ""}">
               <input
@@ -155,26 +160,24 @@ export class SlFileImport extends DialogElement {
                   </p>`
                 : nothing
             }
-            ${this.error ? notice("error", t(this.error)) : nothing}
+            ${this.error ? alert({ type: "error", text: t(this.error) }) : nothing}
             ${file && summary ? this.renderPreview(file, summary, hasChanges) : nothing}`,
       actions: canWrite
         ? [
             {
-              label: t(
-                file && !hasChanges ? "transferClose" : "transferCancel",
-              ),
+              label: t(file && !hasChanges ? "close" : "cancel"),
               onClick: () => {
                 this.open = false;
               },
-              isPlain: true,
-              isDisabled: this.isBusy && file !== null,
+              look: "plain" as const,
+              disabled: this.isBusy && file !== null,
             },
             ...(hasChanges
               ? [
                   {
                     label: t("transferFileAction"),
                     onClick: () => void this.bringIn(),
-                    isDisabled: this.isBusy,
+                    disabled: this.isBusy,
                   },
                 ]
               : []),
@@ -184,9 +187,7 @@ export class SlFileImport extends DialogElement {
   }
 
   private count(key: string, count: number): string | null {
-    return count
-      ? plural(this.t, this.hass?.language ?? "en", key, count)
-      : null;
+    return count ? this.t(key, { count }) : null;
   }
 
   private renderPreview(
@@ -203,7 +204,7 @@ export class SlFileImport extends DialogElement {
       </ul>`;
     const { newThings, added, changed } = summary;
     return html`<section>
-        <h3 tabindex="-1" data-focus>${t("transferFileIn")}</h3>
+        <h3 tabindex="-1" autofocus>${t("transferFileIn")}</h3>
         ${lines([
           this.count("transferFileSuitcases", counts.suitcases),
           this.count("transferFileItems", counts.items),
@@ -217,7 +218,7 @@ export class SlFileImport extends DialogElement {
       ${[
         this.count("transferFilePersonal", file.personalReminders),
         this.count("transferFileBadPhotos", file.unusablePhotos),
-      ].map((text) => (text ? notice("warning", text) : nothing))}
+      ].map((text) => (text ? alert({ type: "warning", text }) : nothing))}
       ${
         hasChanges
           ? html`<section>
@@ -233,7 +234,7 @@ export class SlFileImport extends DialogElement {
                 ${newPhotos < file.photos.length ? t("transferFileKeptPhotos") : nothing}
               </p>
             </section>`
-          : notice("info", t("transferFileNothing"))
+          : alert({ text: t("transferFileNothing") })
       }`;
   }
 
@@ -247,7 +248,7 @@ export class SlFileImport extends DialogElement {
   }
 
   static override styles = [
-    kitStyles,
+    ...dialogStyles,
     css`
       .facts {
         margin: 8px 0;

@@ -1,7 +1,7 @@
 import type { Hass } from "../../data/types";
 
 /** A person that the user created in Home Assistant. */
-export interface HaPerson {
+interface HaPerson {
   name: string;
   picture: string | null;
   /** Null: does not log in, hence has no phone. */

@@ -25,16 +25,9 @@ import {
   type Target,
 } from "../../transfer/draft";
 import { MAX_QUANTITY, parseText } from "../../transfer/parse";
-import {
-  codeOf,
-  DialogElement,
-  has,
-  icon,
-  kitStyles,
-  notice,
-  plural,
-} from "./kit";
-import { ListWatcher } from "./list-watcher";
+import { codeOf, DialogElement, dialogStyles } from "../kit/dialog-element";
+import { alert, checkbox, has, icon, toggle } from "../kit/ha";
+import { Watcher } from "../watcher";
 import { WRITE_ERRORS } from "./sl-file-import";
 
 const ISSUES: Record<TextIssue, string> = {
@@ -83,7 +76,7 @@ export class SlTextImport extends DialogElement {
 
   constructor() {
     super();
-    new ListWatcher(this);
+    new Watcher(this, () => this.list);
   }
 
   protected override onOpen(): void {
@@ -170,7 +163,7 @@ export class SlTextImport extends DialogElement {
     this.error = null;
     try {
       const { count, undo } = importLines(this.list, resolved);
-      this.toast(this.count("transferTextDone", count), undo);
+      this.toast(this.t("transferTextDone", { count }), undo);
     } catch (error) {
       this.error = WRITE_ERRORS[codeOf(error)];
       return;
@@ -180,18 +173,13 @@ export class SlTextImport extends DialogElement {
     this.open = false;
   }
 
-  private count(key: string, count: number): string {
-    return plural(this.t, this.hass?.language ?? "en", key, count);
-  }
-
   protected override render() {
     const { t, list, draft } = this;
     const snapshot = list?.snapshot;
     if (!list?.info.canWrite || !snapshot) {
       return this.dialog({
         title: t("transferTextTitle"),
-        content:
-          list && snapshot ? notice("info", t("transferReadOnly")) : nothing,
+        content: list && snapshot ? alert({ text: t("readOnly") }) : nothing,
       });
     }
     return draft ? this.renderCheck(draft, snapshot) : this.renderSource();
@@ -209,11 +197,11 @@ export class SlTextImport extends DialogElement {
       title: t("transferTextTitle"),
       isSticky: this.text !== "",
       content: html`<p>${t("transferTextIntro")}</p>
-        ${this.error ? notice("error", t(this.error)) : nothing}
+        ${this.error ? alert({ type: "error", text: t(this.error) }) : nothing}
         ${
           has("ha-textarea")
             ? html`<ha-textarea
-                data-focus
+                autofocus
                 .label=${t("transferTextLabel")}
                 .placeholder=${t("transferTextExample")}
                 .rows=${8}
@@ -223,7 +211,7 @@ export class SlTextImport extends DialogElement {
             : html`<label class="field"
                 ><span>${t("transferTextLabel")}</span
                 ><textarea
-                  data-focus
+                  autofocus
                   rows="8"
                   placeholder=${t("transferTextExample")}
                   .value=${live(this.text)}
@@ -240,16 +228,16 @@ export class SlTextImport extends DialogElement {
         </label>`,
       actions: [
         {
-          label: t("transferCancel"),
+          label: t("cancel"),
           onClick: () => {
             this.open = false;
           },
-          isPlain: true,
+          look: "plain",
         },
         {
           label: t("transferTextCheck"),
           onClick: () => this.check(this.text),
-          isDisabled: !this.text.trim(),
+          disabled: !this.text.trim(),
         },
       ],
     });
@@ -276,20 +264,23 @@ export class SlTextImport extends DialogElement {
       ),
     );
     return this.dialog({
-      title: t("transferTextCheckTitle"),
+      title: t("transferTextCheck"),
       isSticky: true,
-      content: html`<div class="summary" tabindex="-1" data-focus>
-          ${this.error ? notice("error", t(this.error)) : nothing}
+      content: html`<div class="summary" tabindex="-1" autofocus>
+          ${this.error ? alert({ type: "error", text: t(this.error) }) : nothing}
           ${
             problems
-              ? notice("warning", this.count("transferTextProblems", problems))
+              ? alert({
+                  type: "warning",
+                  text: t("transferTextProblems", { count: problems }),
+                })
               : nothing
           }
-          ${existing ? html`<p>${this.count("transferTextExisting", existing)}</p>` : nothing}
+          ${existing ? html`<p>${t("transferTextExisting", { count: existing })}</p>` : nothing}
           ${
             this.ignoredColumns
               ? html`<p>
-                  ${this.count("transferTextIgnored", this.ignoredColumns)}
+                  ${t("transferTextIgnored", { count: this.ignoredColumns })}
                 </p>`
               : nothing
           }
@@ -302,21 +293,12 @@ export class SlTextImport extends DialogElement {
           }
           ${
             ticked || !this.withTicked
-              ? html`<label class="choice"
-                  ><input
-                    type="checkbox"
-                    .checked=${live(this.withTicked)}
-                    @change=${(event: Event) =>
-                      this.chooseTicked(
-                        (event.target as HTMLInputElement).checked,
-                      )}
-                  /><span
-                    >${t("transferTextTicked", { count: ticked })}<br /><span
-                      class="secondary"
-                      >${t("transferTextTickedHint")}</span
-                    ></span
-                  ></label
-                >`
+              ? toggle({
+                  label: t("transferTextTicked", { count: ticked }),
+                  hint: t("transferTextTickedHint"),
+                  checked: this.withTicked,
+                  onChange: (isChosen) => this.chooseTicked(isChosen),
+                })
               : nothing
           }
         </div>
@@ -332,18 +314,18 @@ export class SlTextImport extends DialogElement {
         </ul>`,
       actions: [
         {
-          label: t("transferBack"),
+          label: t("back"),
           onClick: () => {
             this.draft = null;
             this.error = null;
             void this.focusStep();
           },
-          isPlain: true,
+          look: "plain",
         },
         {
-          label: this.count("transferTextSubmit", lines.length),
+          label: t("transferTextSubmit", { count: lines.length }),
           onClick: () => this.submit(resolved),
-          isDisabled: lines.length === 0 || problems > 0,
+          disabled: lines.length === 0 || problems > 0,
         },
       ],
     });
@@ -370,7 +352,7 @@ export class SlTextImport extends DialogElement {
   }
 
   private renderHeading(heading: HeadingDraft, snapshot: Snapshot) {
-    return html`<li class="heading">
+    return html`<li class="field heading">
       <strong
         >${heading.meaning === "title" ? heading.name : this.nameOf(heading.target)}</strong
       >
@@ -401,7 +383,7 @@ export class SlTextImport extends DialogElement {
       : line.twin !== null && line.selected && !line.separate
         ? t("transferTextTwin", { number: line.twin })
         : null;
-    return html`<li class="line ${line.selected ? "" : "left-out"}">
+    return html`<li class="entry ${line.selected ? "" : "left-out"}">
       <div class="row">
         <label class="take">
           <input
@@ -443,7 +425,7 @@ export class SlTextImport extends DialogElement {
                 : nothing
             }
           </span>
-          ${icon("edit")}
+          ${icon("pencil")}
         </button>
       </div>
       ${isEdited ? this.renderEditor(line, snapshot) : nothing}
@@ -455,7 +437,7 @@ export class SlTextImport extends DialogElement {
     return html`<div class="editor">
       ${
         line.draft.kind === "heading"
-          ? html`<div class="wide">
+          ? html`<div class="field wide">
               ${this.renderMeaning(line.draft, snapshot)}
             </div>`
           : nothing
@@ -487,16 +469,12 @@ export class SlTextImport extends DialogElement {
       /></label>
       ${
         line.suitcase
-          ? html`<label class="choice"
-              ><input
-                type="checkbox"
-                .checked=${live(line.packed)}
-                @change=${(event: Event) =>
-                  this.changeLine(line, {
-                    packed: (event.target as HTMLInputElement).checked,
-                  })}
-              />${t("transferTextPacked")}</label
-            >`
+          ? checkbox({
+              name: t("transferTextPacked"),
+              label: t("transferTextPacked"),
+              checked: line.packed,
+              onChange: (packed) => this.changeLine(line, { packed }),
+            })
           : nothing
       }
       ${
@@ -572,11 +550,8 @@ export class SlTextImport extends DialogElement {
   }
 
   static override styles = [
-    kitStyles,
+    ...dialogStyles,
     css`
-      textarea {
-        resize: vertical;
-      }
       .summary {
         display: flex;
         flex-direction: column;
@@ -591,8 +566,8 @@ export class SlTextImport extends DialogElement {
         content-visibility: auto;
         contain-intrinsic-size: auto 56px;
       }
-      .heading {
-        display: flex;
+      .field.heading {
+        flex-direction: row;
         align-items: center;
         gap: 12px;
         padding: 12px 0;
@@ -603,13 +578,19 @@ export class SlTextImport extends DialogElement {
         font-weight: 500;
         color: var(--primary-color, #009ac7);
       }
-      .heading select {
+      .field.heading select {
         width: auto;
         max-width: 50%;
       }
       .row {
         display: flex;
         align-items: stretch;
+      }
+      .take input {
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--primary-color);
       }
       .take {
         flex: none;
@@ -620,6 +601,8 @@ export class SlTextImport extends DialogElement {
         cursor: pointer;
       }
       .shown {
+        color: inherit;
+        font: inherit;
         flex: 1;
         display: flex;
         align-items: center;
@@ -633,7 +616,6 @@ export class SlTextImport extends DialogElement {
         cursor: pointer;
       }
       .shown .icon {
-        flex: none;
         width: 20px;
         height: 20px;
         color: var(--secondary-text-color, #727272);
