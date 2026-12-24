@@ -5,13 +5,15 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 from uuid import uuid4
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_translations
 
 from .const import DOMAIN, FIRST_LIST
+from .library import LibraryError, PhotoLibrary, digest_of
 from .photos import PhotoFolder, check_photo
 from .schema import COLLECTIONS, InvalidRowError, Row, check_row, version_of
 
@@ -20,6 +22,13 @@ _LOGGER = logging.getLogger(__name__)
 STORAGE_VERSION = 1
 
 PHOTOS = "trunkPhotos"
+
+# Name of each place in the translations.
+PLACE_TEXTS = {
+    "trunk": "photo_trunk",
+    "roofBox": "photo_roof_box",
+    "car": "photo_car",
+}
 
 # Beyond this advance, a date comes from a wrong clock, and nobody could replace
 # the row. The app corrects its dates after 5 minutes.
@@ -36,6 +45,17 @@ class StoredRow(TypedDict):
     data: Row
 
 
+class StoredImage(TypedDict):
+    """A photo in the library of Home Assistant."""
+
+    # None: about to be added. A sudden stop can then leave an image that nobody
+    # knows, found again by the rest.
+    id: str | None
+    digest: str
+    size: int
+    at: float
+
+
 class StoredData(TypedDict):
     """Content of the file."""
 
@@ -43,6 +63,8 @@ class StoredData(TypedDict):
     clock: int
     changes: dict[str, int]
     rows: dict[str, dict[str, StoredRow]]
+    # By identifier of photo. The previous versions did not have it.
+    images: NotRequired[dict[str, StoredImage]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,9 +79,20 @@ class Record:
 class ValiseStore:
     """Compares the versions, and tells the pages what changed."""
 
-    def __init__(self, hass: HomeAssistant, list_id: str = FIRST_LIST) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        list_id: str = FIRST_LIST,
+        *,
+        name: str | None = None,
+        is_restricted: bool = False,
+    ) -> None:
         """Prepare the file; nothing is read before async_load."""
         self._hass = hass
+        # Shown in the library, with the photos of a list that is not restricted.
+        self.name = name
+        self._is_restricted = is_restricted
+        self._library = PhotoLibrary(hass)
         self._photos = PhotoFolder(hass, list_id)
         self._store: Store[StoredData] = Store(
             hass,
@@ -76,6 +109,7 @@ class ValiseStore:
         }
         self._listeners: set[Callable[[], None]] = set()
         self._lock = asyncio.Lock()
+        self._is_loaded = False
         self._is_removed = False
         # Another one after each start: the file may have been restored from a
         # backup, and the pages must then forget what they know.
@@ -87,14 +121,24 @@ class ValiseStore:
             await self._store.async_save(self._data)
         else:
             self._data = data
-        await self._async_tidy_photos()
+        self._is_loaded = True
+        await self._async_settle_photos()
 
-    async def async_remove(self) -> None:
-        """Delete the file. A change still on its way cannot bring it back."""
+    async def async_remove(self) -> bool:
+        """Delete the file. A change still on its way cannot bring it back.
+
+        Return False if photos are still in the library: only the file knows
+        which ones, so it stays until the next try.
+        """
         async with self._lock:
             self._is_removed = True
-            await self._store.async_remove()
+            if not self._is_loaded and (data := await self._store.async_load()):
+                self._data = data
+            is_done = await self._async_settle_library({})
             await self._hass.async_add_executor_job(self._photos.remove)
+            if is_done:
+                await self._store.async_remove()
+            return is_done
 
     @callback
     def info(self) -> dict[str, Any]:
@@ -172,38 +216,169 @@ class ValiseStore:
                 # Before the answer: the page then forgets its own copy.
                 await self._store.async_save(self._data)
                 self.async_notify()
-                if PHOTOS in touched:
-                    await self._async_tidy_photos()
+                # Also when the library failed to give back a private photo.
+                if PHOTOS in touched or (self._is_restricted and self._images):
+                    await self._async_settle_photos()
             return kept
 
     # Photos
 
-    async def _async_tidy_photos(self) -> None:
+    @property
+    def _images(self) -> dict[str, StoredImage]:
+        return self._data.get("images", {})
+
+    async def _async_remember_image(
+        self, photo_id: str, image: StoredImage | None
+    ) -> None:
+        images = self._data.setdefault("images", {})
+        if image is None:
+            images.pop(photo_id, None)
+        else:
+            images[photo_id] = image
+        await self._store.async_save(self._data)
+
+    async def async_set_restricted(self, is_restricted: bool) -> None:
+        """Move the photos to where only the right users can see them."""
+        async with self._lock:
+            if self._is_removed or is_restricted is self._is_restricted:
+                return
+            self._is_restricted = is_restricted
+            await self._async_settle_photos()
+
+    async def _async_settle_photos(self) -> None:
+        """Delete the old photos, and put the others where they must be.
+
+        Each step can be interrupted: this starts again from what it finds.
+        """
         rows = {
             photo_id: row["data"]["deletedAt"] is None
             for photo_id, row in self._data["rows"].get(PHOTOS, {}).items()
         }
+        await self._async_settle_library(rows)
         try:
             await self._hass.async_add_executor_job(self._photos.tidy, rows)
         except OSError as err:
             # The lists still work, and the next change tries again.
             _LOGGER.warning("Old photos could not be deleted: %s", err.strerror)
+        if not self._is_restricted:
+            await self._async_fill_library(rows)
+
+    async def _async_settle_library(self, rows: dict[str, bool]) -> bool:
+        """Take out of the library what must not be there; return if it worked."""
+        is_done = True
+        for photo_id, image in list(self._images.items()):
+            is_active = rows.get(photo_id, False)
+            try:
+                if not is_active or self._is_restricted or image["id"] is None:
+                    await self._async_take_back(photo_id, image, to_keep=is_active)
+                elif not await self._library.async_has(image["id"]):
+                    # Somebody deleted it from the library, or a sudden stop came
+                    # before the library wrote that it was gone.
+                    await self._library.async_remove(image["id"])
+                    await self._async_remember_image(photo_id, None)
+            except (LibraryError, OSError) as err:
+                # The others must still go.
+                is_done = False
+                _LOGGER.warning(
+                    "A photo could not be removed from the image library: %s",
+                    err if isinstance(err, LibraryError) else err.strerror,
+                )
+        return is_done
+
+    async def _async_take_back(
+        self, photo_id: str, image: StoredImage, *, to_keep: bool
+    ) -> None:
+        """Remove a photo from the library, once it is in the private folder."""
+        run = self._hass.async_add_executor_job
+        if image["id"] is not None:
+            found = [image["id"]]
+        else:
+            found = await self._library.async_find(
+                image["digest"], image["size"], image["at"]
+            )
+        # The private copy is the most recent one, if there are two.
+        if to_keep and await run(self._photos.read, photo_id) is None:
+            for image_id in found:
+                if (data := await self._library.async_read(image_id)) is not None:
+                    await run(self._photos.write, photo_id, data, {photo_id})
+                    break
+        for image_id in found:
+            await self._library.async_remove(image_id)
+        await self._async_remember_image(photo_id, None)
+
+    async def _async_fill_library(self, rows: dict[str, bool]) -> None:
+        """Move the announced photos to the library."""
+        run = self._hass.async_add_executor_job
+        try:
+            for photo_id in sorted(await run(self._photos.photo_ids)):
+                if not rows.get(photo_id):
+                    continue
+                if known := self._images.get(photo_id):
+                    # Sent again, or interrupted before the end of a move.
+                    await self._async_take_back(photo_id, known, to_keep=True)
+                if (data := await run(self._photos.read, photo_id)) is None:
+                    continue
+                image: StoredImage = {
+                    "id": None,
+                    "digest": digest_of(data),
+                    "size": len(data),
+                    "at": time.time(),
+                }
+                name = await self._async_image_name(photo_id)
+                await self._async_remember_image(photo_id, image)
+                image_id = await self._library.async_add(name, data)
+                await self._async_remember_image(photo_id, {**image, "id": image_id})
+                await run(self._photos.delete, photo_id)
+        except (LibraryError, OSError) as err:
+            # They are still in the private folder, where the pages find them.
+            _LOGGER.warning(
+                "The photos could not be added to the image library: %s",
+                err if isinstance(err, LibraryError) else err.strerror,
+            )
+
+    async def _async_image_name(self, photo_id: str) -> str:
+        """Return what the library shows, in the language of Home Assistant."""
+        texts = await async_get_translations(
+            self._hass, self._hass.config.language, "common", [DOMAIN]
+        )
+        prefix = f"component.{DOMAIN}.common"
+        place = self._data["rows"][PHOTOS][photo_id]["data"]["place"]
+        name = self.name or texts[f"{prefix}.sidebar_title"]
+        return f"{name} - {texts[f'{prefix}.{PLACE_TEXTS[place]}']}.jpg"
 
     async def async_put_photo(self, photo_id: str, data: bytes) -> None:
-        """Keep the image of a photo, which its row then announces."""
+        """Keep the image of a photo, which its row then announces.
+
+        In the private folder first, even if it then goes to the library: nobody
+        sees there a photo that was never announced.
+        """
         async with self._lock:
             row = self._data["rows"].get(PHOTOS, {}).get(photo_id)
             if self._is_removed or (row and row["data"]["deletedAt"] is not None):
                 raise InvalidRowError("deleted photo")
             check_photo(data)
-            await self._async_tidy_photos()
-            await self._hass.async_add_executor_job(self._photos.write, photo_id, data)
+            await self._async_settle_photos()
+            await self._hass.async_add_executor_job(
+                self._photos.write, photo_id, data, set(self._images)
+            )
+            if row:
+                await self._async_settle_photos()
 
     async def async_photo(self, photo_id: str) -> bytes | None:
         """Return the image of an active photo, or None if it is not here."""
-        if photo_id not in self.active(PHOTOS):
-            return None
-        return await self._hass.async_add_executor_job(self._photos.read, photo_id)
+        # Never in the middle of a move.
+        async with self._lock:
+            if photo_id not in self.active(PHOTOS):
+                return None
+            data = await self._hass.async_add_executor_job(self._photos.read, photo_id)
+            image = self._images.get(photo_id)
+            if data is not None or image is None or image["id"] is None:
+                return data
+            try:
+                return await self._library.async_read(image["id"])
+            except LibraryError as err:
+                _LOGGER.warning("A photo could not be read: %s", err)
+                return None
 
     async def async_current_photos(self) -> dict[str, tuple[Row, bytes]]:
         """Return the photo that the pages show for each place, by identifier."""

@@ -1,5 +1,8 @@
 """The photos of a list, in a private folder of the configuration.
 
+Those of a restricted list stay here. The others only wait here for their row,
+then go to the library: see `library.py`.
+
 Never in `www/`, which anybody can read. The backups of Home Assistant contain
 this folder.
 """
@@ -7,7 +10,7 @@ this folder.
 import os
 import shutil
 import time
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import Final
 
@@ -109,12 +112,18 @@ class PhotoFolder:
         except FileNotFoundError:
             return None
 
-    def write(self, photo_id: str, data: bytes) -> None:
-        """Keep a photo, whole or not at all."""
+    def write(
+        self, photo_id: str, data: bytes, elsewhere: Collection[str] = ()
+    ) -> None:
+        """Keep a photo, whole or not at all.
+
+        The photos that are elsewhere count in the limit too.
+        """
         path = self._path(photo_id)
-        self._folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-        if not path.exists() and len(self._files()) >= MAX_PHOTOS:
+        known = {*self.photo_ids(), *elsewhere}
+        if photo_id not in known and len(known) >= MAX_PHOTOS:
             raise InvalidRowError("photo: too many")
+        self._folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         temporary = path.with_suffix(".tmp")
         try:
             with os.fdopen(
@@ -129,6 +138,14 @@ class PhotoFolder:
 
     def _files(self) -> list[Path]:
         return list(self._folder.glob("*.jpg"))
+
+    def photo_ids(self) -> set[str]:
+        """Return the photos that are here."""
+        return {path.stem for path in self._files()}
+
+    def delete(self, photo_id: str) -> None:
+        """Delete a photo, if it is here."""
+        self._path(photo_id).unlink(missing_ok=True)
 
     def tidy(self, rows: Mapping[str, bool]) -> None:
         """Delete the photos whose row is deleted, or never came.

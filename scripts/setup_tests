@@ -22,6 +22,7 @@ todo = [
     "conversation",
     "frontend",
     "http",
+    "image_upload",
     "mobile_app",
     "tts",
 ]

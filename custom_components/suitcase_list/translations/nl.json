@@ -46,6 +46,9 @@
   },
   "common": {
     "sidebar_title": "Suitcase List",
+    "photo_trunk": "Kofferbak",
+    "photo_roof_box": "Dakkoffer",
+    "photo_car": "Auto",
     "reminder_take": "Meenemen: {items}",
     "reminder_unnamed": "Herinnering aan een verwijderd item",
     "reminder_and_others": "{items} en nog {count}",

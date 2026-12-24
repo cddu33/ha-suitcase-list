@@ -5,7 +5,13 @@
   "categories": ["productivity_information.calendars_todos"],
   "codeowners": ["@cddu33"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "image_upload",
+    "panel_custom",
+    "websocket_api"
+  ],
   "documentation": "https://github.com/cddu33/ha-suitcase-list",
   "integration_type": "service",
   "iot_class": "local_push",

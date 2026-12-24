@@ -46,6 +46,9 @@
   },
   "common": {
     "sidebar_title": "Suitcase List",
+    "photo_trunk": "Bagażnik",
+    "photo_roof_box": "Box dachowy",
+    "photo_car": "Samochód",
     "reminder_take": "Zabrać: {items}",
     "reminder_unnamed": "Przypomnienie o usuniętej rzeczy",
     "reminder_and_others": "{items} i jeszcze {count}",

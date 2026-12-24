@@ -46,6 +46,9 @@
   },
   "common": {
     "sidebar_title": "Suitcase List",
+    "photo_trunk": "Trunk",
+    "photo_roof_box": "Roof box",
+    "photo_car": "Car",
     "reminder_take": "Take: {items}",
     "reminder_unnamed": "Reminder about a deleted item",
     "reminder_and_others": "{items} and {count} more",
