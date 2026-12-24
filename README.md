@@ -17,7 +17,7 @@
 - 🔎 **Retrouver** : cherchez « Doudou », vous savez dans quel sac il est.
 - 🚗 **Charger la voiture** : placez vos valises, numérotées, sur le dessin du coffre, de la voiture ou du coffre de toit.
 - 🔔 **Être prévenu** : les rappels arrivent sur vos téléphones, par exemple « Remplir la glacière », 15 minutes avant le départ.
-- 📋 **Coller une liste** déjà écrite ailleurs, au lieu de tout saisir.
+- 📋 **Importer une liste** déjà écrite : collez son texte (depuis Google Keep, par exemple) ou ouvrez un fichier `.txt` ou `.csv`.
 - 👨‍👩‍👧 **Préparer à plusieurs** : un changement apparaît aussitôt sur les autres téléphones.
 - 📶 **Continuer sans réseau** : la page déjà ouverte garde vos changements et les envoie au retour de la connexion.
 
