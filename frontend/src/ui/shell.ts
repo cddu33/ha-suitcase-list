@@ -90,12 +90,14 @@ export class SlShell extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    window.addEventListener("location-changed", this.onAddress);
     window.addEventListener("popstate", this.onPop);
     if (this.hasUpdated) this.startLists();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener("location-changed", this.onAddress);
     window.removeEventListener("popstate", this.onPop);
     this.lists.removeEventListener("change", this.onLists);
     this.lists.stop();
@@ -130,6 +132,11 @@ export class SlShell extends LitElement {
     const old = changed.get("route");
     if (old && old.path !== this.route?.path) this.main?.scrollTo(0, 0);
   }
+
+  /** Home Assistant gives no new route when only "?list=" changes. */
+  private onAddress = (): void => {
+    if (this.lists.all && this.location.query.has("list")) this.chooseList();
+  };
 
   // Lists
 
@@ -321,7 +328,7 @@ export class SlShell extends LitElement {
     const all = this.lists.all ?? [];
     const current = this.list?.info;
     if (!current) return this.t("appTitle");
-    if (all.length < 2) return this.nameOf(current);
+    if (all.length < 2 && !this.lists.canCreate) return this.nameOf(current);
     const items = all.map((list): MenuItem => ({
       label: this.nameOf(list),
       icon: list.isRestricted ? "lock" : "checkList",
@@ -331,6 +338,12 @@ export class SlShell extends LitElement {
         this.go("suitcases");
       },
     }));
+    // Also here with a single list: this is where the user looks for a second one.
+    items.push({
+      label: this.t("listManage"),
+      icon: "pencil",
+      onSelect: () => this.go("settings/lists"),
+    });
     const name = this.nameOf(current);
     if (!has("ha-dropdown")) {
       return html`${name}${menu({ label: this.t("listChange"), items })}`;
@@ -585,6 +598,7 @@ export class SlShell extends LitElement {
         color: inherit;
         background: none;
         font: inherit;
+        font-size: var(--ha-font-size-xl, 20px);
         cursor: pointer;
       }
       .title span {

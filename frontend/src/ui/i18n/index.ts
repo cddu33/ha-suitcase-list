@@ -1,5 +1,11 @@
+import { de } from "./de";
 import { en } from "./en";
+import { es } from "./es";
 import { fr } from "./fr";
+import { it } from "./it";
+import { nl } from "./nl";
+import { pl } from "./pl";
+import { pt } from "./pt";
 
 /** With `count`: the form is chosen by the rules of the language. */
 export interface Plural {
@@ -22,8 +28,17 @@ type Dictionary = Record<string, Text | undefined>;
 /** What each feature brings with it, by language. */
 export type FeatureTexts = Record<string, Dictionary>;
 
-// To add one (de, es, it, nl, pl, pt): a file like fr.ts, and a line here.
-const languages: Record<string, Texts> = { en, fr };
+// To add one: a file like fr.ts, and a line here.
+const languages: Record<string, Texts> = {
+  de,
+  en,
+  es,
+  fr,
+  it,
+  nl,
+  pl,
+  pt,
+};
 
 /** The function that gives the texts, in the language of Home Assistant ("pt-BR"). */
 export function translator(

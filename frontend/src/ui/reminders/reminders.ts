@@ -149,7 +149,7 @@ export class SlReminders extends Screen {
                 ${content}
               </button>
               ${menu({
-                label: `${t("more")} : ${title}`,
+                label: t("moreOf", { name: title }),
                 items: [
                   { label: t("edit"), icon: "pencil", onSelect: edit },
                   {

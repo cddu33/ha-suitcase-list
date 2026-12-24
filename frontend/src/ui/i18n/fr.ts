@@ -32,10 +32,10 @@ export const fr: Record<keyof typeof en, Text> = {
   notSaved: "La modification a été refusée, ou n'a pas pu être enregistrée.",
   importText: "Importer une liste",
   importTextHint: "Une liste déjà écrite, à coller ou dans un fichier.",
-  importFile: "Reprendre un fichier exporté",
-  importFileHint: "Un fichier fait avec « Exporter toutes les données ».",
+  importFile: "Importer un fichier exporté",
+  importFileHint:
+    "Un fichier créé avec « Exporter toutes les données », ici ou dans un autre Home Assistant.",
   transfers: "Importer et exporter",
-
   // Actions
   cancel: "Annuler",
   close: "Fermer",
@@ -47,12 +47,12 @@ export const fr: Record<keyof typeof en, Text> = {
   retry: "Réessayer",
   back: "Retour",
   more: "Plus d'actions",
+  moreOf: "Plus d'actions : {name}",
   less: "Un de moins : {label}",
   moreOne: "Un de plus : {label}",
   errorNameBlank: "Saisissez un nom.",
   notFound: "Cet élément n'existe plus. Il a peut-être été supprimé.",
   discardTitle: "Quitter sans enregistrer ?",
-
   // Progress
   remainingOf: "Reste {remaining} à ranger sur {planned}",
   allDone: {
@@ -66,7 +66,6 @@ export const fr: Record<keyof typeof en, Text> = {
   packedAll: "Tout est rangé",
   excess: "{count} de plus que prévu",
   pieces: { one: "{count} pièce", other: "{count} pièces" },
-
   // Suitcases
   suitcaseFirst: "Créer ma première valise",
   suitcasesEmpty: "Sachez ce que contient chaque valise.",
@@ -108,9 +107,8 @@ export const fr: Record<keyof typeof en, Text> = {
   packed: "« {item} » : rangé",
   takenOut: "« {item} » : retiré",
   quantityHere: "{count} ici sur {planned}",
-
   // Items
-  itemsSearch: "Où est… ?",
+  itemsSearch: "Rechercher",
   itemsNotFound: "Aucun objet de ce nom",
   itemsNoneHere: "Aucun objet avec ces filtres",
   itemsEmpty: "Aucune affaire pour l'instant",
@@ -139,7 +137,6 @@ export const fr: Record<keyof typeof en, Text> = {
   itemLoose: "Se charge sans valise",
   itemReminders: "Rappels de cet objet",
   ownerShared: "Commun",
-
   // People
   personAdd: "Personne",
   personNew: "Ajouter une personne",
@@ -157,7 +154,6 @@ export const fr: Record<keyof typeof en, Text> = {
   personGive: "Les donner à {name}",
   personDeleteItems: "Les supprimer aussi",
   personDeleted: "« {name} » : supprimé",
-
   // Reminders
   reminderAdd: "Rappel",
   reminderNone:
@@ -227,7 +223,6 @@ export const fr: Record<keyof typeof en, Text> = {
     "Facultatif. Les rappels « avant le départ » suivent cette date.",
   departureRemove: "Retirer la date",
   departureRemoved: "Date de départ retirée",
-
   // Categories
   categoryClothing: "Vêtements",
   categoryShoes: "Chaussures",

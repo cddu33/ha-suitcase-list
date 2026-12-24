@@ -30,9 +30,9 @@ export const en = {
   importText: "Import a list",
   importTextHint: "A list that is already written, pasted or in a file.",
   importFile: "Bring in an exported file",
-  importFileHint: "A file made with “Export all the data”.",
+  importFileHint:
+    "A file made with “Export all data”, here or in another Home Assistant.",
   transfers: "Import and export",
-
   // Actions
   cancel: "Cancel",
   close: "Close",
@@ -44,12 +44,12 @@ export const en = {
   retry: "Try again",
   back: "Back",
   more: "More actions",
+  moreOf: "More actions: {name}",
   less: "One less: {label}",
   moreOne: "One more: {label}",
   errorNameBlank: "Type a name.",
   notFound: "This no longer exists. It may have been deleted.",
   discardTitle: "Leave without saving?",
-
   // Progress
   remainingOf: "{remaining} of {planned} still to pack",
   allDone: {
@@ -63,7 +63,6 @@ export const en = {
   packedAll: "All packed",
   excess: "{count} more than planned",
   pieces: { one: "{count} piece", other: "{count} pieces" },
-
   // Suitcases
   suitcaseFirst: "Create my first suitcase",
   suitcasesEmpty: "Know what is in each suitcase.",
@@ -100,9 +99,8 @@ export const en = {
   packed: "“{item}”: packed",
   takenOut: "“{item}”: taken out",
   quantityHere: "{count} here out of {planned}",
-
   // Items
-  itemsSearch: "Where is…?",
+  itemsSearch: "Search",
   itemsNotFound: "No item with this name",
   itemsNoneHere: "No item with these filters",
   itemsEmpty: "No items yet",
@@ -131,7 +129,6 @@ export const en = {
   itemLoose: "Goes without a suitcase",
   itemReminders: "Reminders of this item",
   ownerShared: "Shared",
-
   // People
   personAdd: "Person",
   personNew: "Add a person",
@@ -148,7 +145,6 @@ export const en = {
   personGive: "Give them to {name}",
   personDeleteItems: "Delete them too",
   personDeleted: "“{name}” deleted",
-
   // Reminders
   reminderAdd: "Reminder",
   reminderNone:
@@ -218,7 +214,6 @@ export const en = {
   departureHint: "Optional. Reminders set before departure follow this date.",
   departureRemove: "Remove the date",
   departureRemoved: "Departure date removed",
-
   // Categories
   categoryClothing: "Clothing",
   categoryShoes: "Shoes",

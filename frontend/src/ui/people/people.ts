@@ -89,7 +89,7 @@ export class SlPeople extends Screen {
       ${
         person && this.canWrite
           ? menu({
-              label: `${t("more")} : ${name}`,
+              label: t("moreOf", { name: name }),
               items: [
                 {
                   label: t("edit"),

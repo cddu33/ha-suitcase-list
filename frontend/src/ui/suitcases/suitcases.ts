@@ -201,7 +201,7 @@ export class SlSuitcases extends Screen {
                   </span>
                 </button>
                 ${checkbox({
-                  name: `${t("looseLoaded")} : ${item.name}`,
+                  name: `${item.name}, ${t("looseLoaded")}`,
                   label: t("looseLoaded"),
                   checked: item.remaining === 0,
                   disabled: !this.canWrite,
