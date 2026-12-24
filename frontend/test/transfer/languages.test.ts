@@ -4,7 +4,12 @@ import { parseText, splitQuantity } from "../../src/transfer/parse";
 import { texts as lists } from "../../src/ui/lists/texts";
 import { plural } from "../../src/ui/transfer/kit";
 import { texts as transfer } from "../../src/ui/transfer/texts";
-import { FakeList } from "./fake";
+import { Replica } from "../../src/data/replica";
+import { buildSnapshot } from "../../src/data/snapshot";
+import type { Snapshot } from "../../src/data/types";
+
+/** A list without anything. */
+const EMPTY = buildSnapshot(new Replica(), () => 0);
 
 type Dictionary = Record<string, string>;
 const LANGUAGES = ["fr", "en", "de", "es", "it", "nl", "pl", "pt"] as const;
@@ -88,7 +93,7 @@ test("the form follows the rules of the language, or is Other", () => {
 describe("a pasted list", () => {
   test.each(LANGUAGES)("reads the example of the screen: %s", (language) => {
     const parsed = parseText(transfer[language].transferTextExample);
-    const draft = createDraft(parsed, new FakeList().snapshot);
+    const draft = createDraft(parsed, EMPTY);
     expect(draft).toMatchObject([
       { kind: "heading", meaning: "suitcase" },
       { quantity: 5, packed: false },
@@ -120,8 +125,8 @@ describe("a pasted list", () => {
     expect(splitQuantity(text)).toEqual({ name, quantity });
   });
 
-  const headingOf = (title: string, list = new FakeList()) =>
-    createDraft(parseText(`${title}:\nx`), list.snapshot)[0] as HeadingDraft;
+  const headingOf = (title: string, snapshot: Snapshot = EMPTY) =>
+    createDraft(parseText(`${title}:\nx`), snapshot)[0] as HeadingDraft;
 
   test.each([
     "Pour Nina",
@@ -140,11 +145,13 @@ describe("a pasted list", () => {
   });
 
   test("the end of a Polish name changes", () => {
-    const list = new FakeList();
-    const nina = list.savePerson({ name: "Nina" });
-    const tom = list.savePerson({ name: "Tom" });
-    expect(headingOf("Dla Niny", list).target.id).toBe(nina);
-    expect(headingOf("Dla Toma", list).target.id).toBe(tom);
+    const persons = [
+      { id: "nina", name: "Nina", colorKey: null },
+      { id: "tom", name: "Tom", colorKey: null },
+    ];
+    const list = { ...EMPTY, persons };
+    expect(headingOf("Dla Niny", list).target.id).toBe("nina");
+    expect(headingOf("Dla Toma", list).target.id).toBe("tom");
     expect(headingOf("Dla Leny", list)).toMatchObject({
       meaning: "person",
       target: { id: null, name: "Leny" },

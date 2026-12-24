@@ -1,4 +1,5 @@
 // The rows as the server keeps them, with its limits (see schema.py).
+import { isLocalTime } from "../transfer/schema";
 import type { Place, Stamp } from "./types";
 import { ListError } from "./types";
 
@@ -153,17 +154,9 @@ export function cleanMinutes(minutes: number): number {
 }
 
 export function cleanLocalTime(time: string): string {
-  // The seconds that some browsers add are not kept.
-  const [, minutes] =
-    /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(:[\d.]+)?$/.exec(time) ?? [];
-  if (minutes === undefined) throw new ListError("invalid");
-  // A date that does not exist, such as February 30, comes back as another one.
-  const date = new Date(`${minutes}Z`);
-  check(
-    !Number.isNaN(date.getTime()) &&
-      !minutes.startsWith("0000") &&
-      date.toISOString().startsWith(minutes),
-  );
+  // Some browsers add the seconds.
+  const minutes = time.slice(0, 16);
+  check(isLocalTime(minutes) && /^(:[\d.]+)?$/.test(time.slice(16)));
   return minutes;
 }
 
