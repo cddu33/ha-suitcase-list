@@ -146,8 +146,7 @@ These files contain first names and are not encrypted: do not share them.
 
 ```sh
 scripts/setup_tests
-python -m pytest
-ruff check . && ruff format .
+scripts/test
 ```
 
 The page (`custom_components/suitcase_list/frontend/app`) is compiled from the repository of the app, which is not public, with its script `tool/build_ha.sh`. Do not edit it by hand. `panel.js` and this page talk to each other directly: change them together, and increase `PROTOCOL` on both sides if the commands change.

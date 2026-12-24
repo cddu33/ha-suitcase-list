@@ -7,111 +7,16 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
-from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.suitcase_list.const import DOMAIN, FIRST_LIST
 from custom_components.suitcase_list.store import DEFAULT_REMINDER
 
 from .common import suitcase, uid
-
-NO_ACCESS = {"code": "unauthorized", "message": "No access"}
-
-
-class Page:
-    """A page of a user. Its events are kept apart from the answers."""
-
-    def __init__(self, ws: Any, user: User) -> None:
-        """Use this connection."""
-        self._ws = ws
-        self.user = user
-        self.events: list[dict[str, Any]] = []
-
-    async def ask(self, command: str, **values: Any) -> dict[str, Any]:
-        """Return the whole answer."""
-        await self._ws.send_json_auto_id({"type": f"suitcase_list/{command}", **values})
-        while (msg := await self._ws.receive_json())["type"] == "event":
-            self.events.append(msg["event"])
-        return msg
-
-    async def call(self, command: str, **values: Any) -> Any:
-        """Return the result of a command that must work."""
-        msg = await self.ask(command, **values)
-        assert msg["success"], msg
-        return msg["result"]
-
-    async def error(self, command: str, **values: Any) -> dict[str, Any]:
-        """Return the error of a command that must be refused."""
-        msg = await self.ask(command, **values)
-        assert not msg["success"], msg
-        error: dict[str, Any] = msg["error"]
-        return {key: error[key] for key in ("code", "message")}
-
-    async def lists(self) -> dict[str, Any]:
-        """Return the lists, from a new subscription."""
-        self.events.clear()
-        await self.call("lists")
-        # The event follows the answer.
-        await self._drain()
-        return self.events.pop()
-
-    async def names(self) -> list[str | None]:
-        """Return the names of the lists."""
-        return [row["name"] for row in (await self.lists())["lists"]]
-
-    async def _drain(self) -> None:
-        await self._ws.send_json_auto_id({"type": "ping"})
-        while (msg := await self._ws.receive_json())["type"] == "event":
-            self.events.append(msg["event"])
-
-    async def new_events(self) -> list[dict[str, Any]]:
-        """Return what arrived since the last time."""
-        await self._drain()
-        events, self.events = self.events, []
-        return events
-
-
-@pytest.fixture
-async def entry(hass: HomeAssistant) -> MockConfigEntry:
-    """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
-
-
-@pytest.fixture
-async def pages(
-    hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client: WebSocketGenerator
-) -> dict[str, Page]:
-    """Open a page for an administrator and three members of the family."""
-    pages = {}
-    for name in ("admin", "anna", "ben", "carl"):
-        group = GROUP_ID_ADMIN if name == "admin" else GROUP_ID_USER
-        user = await hass.auth.async_create_user(name, group_ids=[group])
-        token = await hass.auth.async_create_refresh_token(user, "https://client/")
-        ws = await hass_ws_client(hass, hass.auth.async_create_access_token(token))
-        pages[name] = Page(ws, user)
-    return pages
-
-
-async def restrict(
-    page: Page, list_id: str, editors: list[Page], viewers: list[Page]
-) -> None:
-    """Choose who opens a list."""
-    await page.call(
-        "set_list_access",
-        list_id=list_id,
-        is_restricted=True,
-        editors=[p.user.id for p in editors],
-        viewers=[p.user.id for p in viewers],
-    )
+from .pages import NO_ACCESS, Page, restrict
 
 
 async def test_old_data(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs every check of the integration, as GitHub does. Options go to pytest:
+# `scripts/test tests/reminders -k snooze`.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+ruff check .
+ruff format --check .
+python -m pytest -q -n auto "$@"

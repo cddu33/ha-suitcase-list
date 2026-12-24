@@ -13,10 +13,9 @@ from pytest_homeassistant_custom_component.typing import (
     WebSocketGenerator,
 )
 
-from custom_components.suitcase_list.const import DOMAIN, FIRST_LIST
-from custom_components.suitcase_list.store import DEFAULT_REMINDER, Record
+from custom_components.suitcase_list.store import DEFAULT_REMINDER
 
-from .common import item, now_ms, row, suitcase, uid
+from .common import item, now_ms, push, row, suitcase, uid
 
 URL = "/api/suitcase_list/export"
 
@@ -24,22 +23,6 @@ SHIRT = uid(2)
 STROLLER = uid(3)
 ZOE = uid(4)
 REMINDER = uid(5)
-
-
-@pytest.fixture
-async def entry(hass: HomeAssistant) -> MockConfigEntry:
-    """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    return entry
-
-
-async def push(entry: MockConfigEntry, *records: dict[str, Any]) -> None:
-    """Write rows."""
-    await entry.runtime_data.get(FIRST_LIST).store.async_push(
-        [Record(**record) for record in records]
-    )
 
 
 def placement(number: int, suitcase_id: str) -> dict[str, Any]:
@@ -67,6 +50,7 @@ async def test_content(
     )
     gone = {"deletedAt": 1000}
     await push(
+        hass,
         entry,
         row("persons", ZOE, name="Zoé", colorKey=None),
         suitcase(),
@@ -181,7 +165,9 @@ async def test_deleted_departure(
     """An unknown language does not prevent the export."""
     hass.config.language = "sv"
     now = now_ms()
-    await push(entry, row("departures", "departure", now, leavesAt=None, deletedAt=now))
+    await push(
+        hass, entry, row("departures", "departure", now, leavesAt=None, deletedAt=now)
+    )
     content = await (await (await hass_client()).get(URL)).json()
     assert content["departure"] is None
     assert content["language"] == "en"
@@ -224,13 +210,16 @@ async def test_access(
 
 
 async def test_one_list(
-    entry: MockConfigEntry, hass_client: ClientSessionGenerator, hass_admin_user: User
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
+    hass_admin_user: User,
 ) -> None:
     """The file has one list, and its access protects it."""
     lists = entry.runtime_data
     other = MockUser(name="Anna")
     ski = await lists.async_create("Été à la mer", other, is_restricted=True)
-    await push(entry, suitcase())
+    await push(hass, entry, suitcase())
     client = await hass_client()
     response = await client.get(URL, params={"list_id": ski.id})
     assert (await response.json())["suitcases"] == []
