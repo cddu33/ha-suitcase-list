@@ -89,9 +89,24 @@ function parseLines(text: string): ParsedText["entries"] {
 
 const NUMBER = String.raw`(?<count>\d{1,3})`;
 // What follows a number that belongs to the name: "500 ml d'eau", "3 en 1".
-const NOT_COUNTED =
-  /^(?:(?:[mcdk]?l|[mk]?g|[mck]?m|mah|[kmgt][bo]|go|mo|to|w|v|h|min|mn|ans?|mois|years?|months?|heures?|hours?|jours?|days?|litres?|liters?|en|in|er|e|ème|eme|st|nd|rd|th|et|and|à|a|ou|or)(?![\p{L}\p{N}])|[%°€$£/.,:'’+-])/iu;
-const PAIR = /^(?:paires?|pairs?)\s+(?:de\s+|d['’]\s*|of\s+)(.+)$/iu;
+const NOT_COUNTED = new RegExp(
+  `^(?:(?:${[
+    "[mcdk]?l|[mk]?g|[mck]?m|mah|[kmgt][bo]|go|mo|to|w|v|h|min|mn",
+    // Ages, durations and volumes.
+    "ans?|mois|heures?|jours?|litres?|years?|months?|hours?|days?|liters?",
+    "jahre?|monate?|stunden?|tage?|liter|años?|mes|meses|horas?|días?|litros?",
+    "ann[oi]|mes[ei]|or[ae]|giorn[oi]|litr[oi]|jaar|maand(?:en)?|uur|uren|dag(?:en)?",
+    "lat|lata|rok|miesiąc(?:e)?|miesięcy|godz|godzin[ay]?|dni|dzień|litry|litrów",
+    "anos?|mês|dias?",
+    // "3 in 1", "2 or 3", "2nd".
+    "en|in|em|e|er|ème|eme|st|nd|rd|th|et|and|und|y|i|à|a|bis|tot|do|ou|or|oder|o|of|lub",
+  ].join("|")})(?![\\p{L}\\p{N}])|[%°€$£/.,:'’+-])`,
+  "iu",
+);
+// French, English, Spanish, Portuguese and Italian, then German, Dutch and Polish.
+// "Para" is a pair in Polish, but "for" in Spanish and Portuguese.
+const PAIR =
+  /^(?:(?:paires?|pairs?|pares|par|paia|paio)\s+(?:de\s+|d['’]\s*|of\s+|di\s+)|(?:paare?|paren|pary|par|para(?!\s+(?:el|la|los|las|o|a|os|as)\s))\s+)(?<name>.+)$/iu;
 
 // "2 pulls"
 const BARE_NUMBER = new RegExp(`^${NUMBER}\\s+(?<name>.+)$`, "u");
@@ -129,7 +144,7 @@ export function splitQuantity(text: string): {
 
 /** "3 pairs of socks" are three times socks. */
 const withoutPair = (name: string): string =>
-  capitalized(PAIR.exec(name)?.[1] ?? name);
+  capitalized(PAIR.exec(name)?.groups?.["name"] ?? name);
 
 const capitalized = (name: string): string => {
   const [first = ""] = name;
@@ -143,35 +158,55 @@ const capitalized = (name: string): string => {
 
 type Column = "name" | "quantity" | "person" | "suitcase" | "checked";
 
-const COLUMNS: Record<Column, string[]> = {
-  name: "nom objet objets article articles affaire affaires libelle designation name item items article thing".split(
-    " ",
-  ),
-  quantity:
-    "quantite quantites qte nombre nb quantity qty count number amount".split(
-      " ",
-    ),
-  person: [
-    ..."personne personnes proprietaire qui person people owner who".split(" "),
-    ..."pour qui|a qui|pour|for|for whom".split("|"),
-  ],
-  suitcase: "valise valises bagage sac suitcase suitcases bag luggage".split(
-    " ",
-  ),
-  checked: "coche fait range emballe prepare checked done packed".split(" "),
+/** As `plain` writes them, in the languages of the page. */
+const COLUMNS: Record<Column, string> = {
+  name: `nom|objet|objets|article|articles|affaire|affaires|libelle|designation
+    |name|item|items|thing|things
+    |gegenstand|gegenstande|sache|sachen|artikel|bezeichnung
+    |objeto|objetos|cosa|cosas|articulo|articulos
+    |nome|oggetto|oggetti|cose|articolo|articoli
+    |naam|voorwerp|voorwerpen|spullen
+    |nazwa|rzecz|rzeczy|przedmiot|przedmioty
+    |coisa|coisas|artigo|artigos`,
+  quantity: `quantite|quantites|qte|nb|quantity|qty|count|number|amount
+    |menge|anzahl|stuck|stuckzahl|cantidad|cant|numero|quantita|qta
+    |aantal|hoeveelheid|ilosc|liczba|sztuk|szt|quantidade|qtd`,
+  person: `personne|personnes|proprietaire|qui|pour qui|a qui|pour
+    |person|people|owner|who|for|for whom
+    |personen|besitzer|wer|wem|fur|fur wen
+    |persona|personas|propietario|quien|para|para quien|de quien
+    |persone|proprietario|chi|per|per chi|di chi
+    |persoon|eigenaar|wie|voor|voor wie|van wie
+    |osoba|osoby|własciciel|kto|dla|dla kogo|czyje
+    |pessoa|pessoas|dono|quem|para quem|de quem`,
+  suitcase: `valise|valises|bagage|sac|suitcase|suitcases|bag|luggage
+    |koffer|gepack|gepackstuck|tasche|rucksack
+    |maleta|maletas|equipaje|bolsa|mochila|valigia|valigie|bagaglio|borsa|zaino
+    |koffers|tas|rugzak|walizka|walizki|bagaz|torba|plecak|mala|malas|bagagem`,
+  checked: `coche|fait|range|emballe|prepare|checked|done|packed
+    |abgehakt|erledigt|gepackt|eingepackt|marcado|marcada|hecho|metido
+    |spuntato|spuntata|fatto|aangevinkt|ingepakt|klaar
+    |zaznaczone|spakowane|gotowe|feito|arrumado`,
 };
+const COLUMN_OF = new Map(
+  (Object.entries(COLUMNS) as [Column, string][]).flatMap(([column, titles]) =>
+    titles.split("|").map((title) => [title.trim(), column] as const),
+  ),
+);
 
-const YES = new Set("x oui o yes y vrai true 1 ok fait done".split(" "));
+/** Ticked, or "true" as each spreadsheet writes it. */
+const YES = new Set(
+  `x 1 ok oui o vrai fait yes y true done ja j wahr si s verdadero vero waar tak t prawda
+  sim verdadeiro`.split(/\s+/),
+);
 
-function columnOf(title: string): Column | null {
-  const key = plain(title);
-  for (const [column, titles] of Object.entries(COLUMNS) as [
-    Column,
-    string[],
-  ][]) {
-    if (titles.includes(key)) return column;
-  }
-  return null;
+function columnsOf(titles: string[]): (Column | null)[] {
+  const columns = titles.map((title) => COLUMN_OF.get(plain(title)) ?? null);
+  // "Nombre" is a number in French, but the name in Spanish.
+  const nombre = columns.includes("name") ? "quantity" : "name";
+  return columns.map((column, index) =>
+    plain(titles[index] ?? "") === "nombre" ? nombre : column,
+  );
 }
 
 /** Null if the text is not a table. */
@@ -182,11 +217,11 @@ function parseTable(text: string, isTable: boolean): ParsedText | null {
     // A single column. An open quote is reported, rather than read wrongly.
     const rows = parseCsv(text, ";");
     return rows.length
-      ? fromRows(rows, columnOf(rows[0]?.[0] ?? "") === "name")
+      ? fromRows(rows, columnsOf(rows[0] ?? [])[0] === "name")
       : null;
   }
   const rows = parseCsv(text, separator);
-  const titles = (rows[0] ?? []).map(columnOf);
+  const titles = columnsOf(rows[0] ?? []);
   const hasHeader = titles.includes("name") && new Set(titles).size > 1;
   // In a pasted text, commas are only commas; tabs come from a spreadsheet.
   if (!isTable && !hasHeader && separator !== "\t") return null;
@@ -197,8 +232,7 @@ function fromRows(rows: string[][], hasHeader: boolean): ParsedText {
   const width = Math.max(...rows.map((row) => row.length));
   const columns: (Column | null)[] = Array.from({ length: width }, () => null);
   if (hasHeader) {
-    rows[0]?.forEach((title, index) => {
-      const column = columnOf(title);
+    columnsOf(rows[0] ?? []).forEach((column, index) => {
       // The first one, if two have the same title.
       if (column && !columns.includes(column)) columns[index] = column;
     });
