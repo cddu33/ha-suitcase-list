@@ -1,6 +1,6 @@
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/custom_components/valise_tracker/brand/icon.png" width="128" alt="Logo de Valise Tracker : un coffre de voiture rempli de valises">
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo de Valise Tracker : un coffre de voiture rempli de valises">
 
-# Valises pour Home Assistant
+# Suitcase List pour Home Assistant
 
 **Qu'est-ce qui est dans quelle valise, et que reste-t-il à ranger ?** Préparez vos bagages à plusieurs, depuis le menu de Home Assistant. Tout le monde voit les mêmes listes, et elles restent sur votre serveur.
 
@@ -30,24 +30,26 @@ La page s'utilise dans l'application Home Assistant du téléphone ou dans un na
 
 Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegarde.
 
-1. Ajoutez ce dépôt dans le Marketplace de Home Assistant (dans HACS avant la version 2026.11), puis installez « Valises » :
+1. Ajoutez ce dépôt dans le Marketplace de Home Assistant (dans HACS avant la version 2026.11), puis installez « Suitcase List » :
 
    [![Ouvrir dans le Marketplace ou dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-valise-tracker&category=integration)
 
 2. Avec HACS, redémarrez Home Assistant. Avec le Marketplace, seulement s'il le demande.
 3. Ajoutez l'intégration :
 
-   [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=valise_tracker)
+   [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=suitcase_list)
 
-« Valises » apparaît alors dans le menu. Les réglages sont facultatifs. Après chaque mise à jour, redémarrez Home Assistant.
+« Valises » apparaît alors dans le menu (« Suitcase List » si Home Assistant n'est pas en français). Les réglages sont facultatifs. Après chaque mise à jour, redémarrez Home Assistant.
+
+> **Vous aviez la version 0.1 ?** L'intégration s'appelait alors « Valises » (`valise_tracker`). Supprimez-la, puis ajoutez « Suitcase List » : ce qui était saisi n'est pas repris.
 
 <details>
 <summary>Si les boutons ne marchent pas, ou sans le Marketplace</summary>
 
 - **Dans le Marketplace** (Home Assistant 2026.11 ou plus récent) : **Paramètres → Marketplace**, puis ajoutez le dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Home Assistant demande d'abord de connecter un compte GitHub.
-- **Dans HACS** (Home Assistant 2026.10) : menu ⋮ → **Dépôts personnalisés**, dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Ouvrez ensuite « Valises », puis **Télécharger**.
-- **Sans l'un ni l'autre** : copiez le dossier `custom_components/valise_tracker` de ce dépôt dans le dossier `custom_components` de votre configuration (à créer s'il n'existe pas).
-- **Pour ajouter l'intégration** : **Paramètres → Appareils et services → Ajouter une intégration → Valises**.
+- **Dans HACS** (Home Assistant 2026.10) : menu ⋮ → **Dépôts personnalisés**, dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Ouvrez ensuite « Suitcase List », puis **Télécharger**.
+- **Sans l'un ni l'autre** : copiez le dossier `custom_components/suitcase_list` de ce dépôt dans le dossier `custom_components` de votre configuration (à créer s'il n'existe pas).
+- **Pour ajouter l'intégration** : **Paramètres → Appareils et services → Ajouter une intégration → Suitcase List**.
 
 </details>
 <!-- ha-marketplace:exclude-end -->
@@ -65,12 +67,12 @@ L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce mom
 
 ## Options
 
-**Paramètres → Appareils et services → Valises**, puis la roue dentée :
+**Paramètres → Appareils et services → Suitcase List**, puis la roue dentée :
 
 | Option | Effet |
 |---|---|
 | Téléphones à prévenir | Ceux qui reçoivent les rappels. Vide : tous |
-| Nom dans le menu | « Valises » par défaut |
+| Nom dans le menu | Vide : « Valises » en français, « Suitcase List » dans les autres langues |
 | Gérer les droits par utilisateur | Désactivé : tout le monde voit et modifie les listes |
 | Peuvent modifier | Avec les droits activés : ces personnes voient et modifient les listes |
 | Peuvent seulement lire | Avec les droits activés : ces personnes voient les listes et reçoivent les rappels, sans rien changer |
@@ -92,16 +94,16 @@ triggers:
 conditions:
   - condition: template
     value_template: >
-      {% set depart = states('sensor.valises_departure') | as_datetime(none) %}
+      {% set depart = states('sensor.suitcase_list_departure') | as_datetime(none) %}
       {{ depart is not none
          and (depart | as_local).date() == (now() + timedelta(days=1)).date()
-         and states('sensor.valises_remaining_to_pack') | int(0) > 0 }}
+         and states('sensor.suitcase_list_remaining_to_pack') | int(0) > 0 }}
 actions:
   - action: notify.mobile_app_mon_telephone
     data:
       title: Départ demain
       message: >
-        Il reste {{ states('sensor.valises_remaining_to_pack') }} pièces à ranger.
+        Il reste {{ states('sensor.suitcase_list_remaining_to_pack') }} pièces à ranger.
 ```
 
 ## Importer et exporter
@@ -133,4 +135,4 @@ python -m pytest
 ruff check . && ruff format .
 ```
 
-La page (`custom_components/valise_tracker/frontend/app`) est compilée depuis le dépôt de l'application, avec son script `tool/build_ha.sh`. Ne la modifiez pas à la main. `panel.js` et cette page se parlent directement : changez-les ensemble, et augmentez `PROTOCOL` des deux côtés si les commandes changent.
+La page (`custom_components/suitcase_list/frontend/app`) est compilée depuis le dépôt de l'application, avec son script `tool/build_ha.sh`. Ne la modifiez pas à la main. `panel.js` et cette page se parlent directement : changez-les ensemble, et augmentez `PROTOCOL` des deux côtés si les commandes changent.

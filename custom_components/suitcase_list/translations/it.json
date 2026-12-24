@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Valises",
-        "description": "Aggiunge una pagina «Valises» al menu, per tutti gli utenti di questo Home Assistant. Le liste restano su questo server."
+        "title": "Suitcase List",
+        "description": "Aggiunge una pagina «Suitcase List» al menu, per tutti gli utenti di questo Home Assistant. Le liste restano su questo server."
       }
     },
     "abort": {
@@ -13,7 +13,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Opzioni di Valises",
+        "title": "Opzioni di Suitcase List",
         "data": {
           "notify_devices": "Telefoni da avvisare",
           "sidebar_title": "Nome nel menu",
@@ -45,14 +45,15 @@
     }
   },
   "common": {
+    "sidebar_title": "Suitcase List",
     "reminder_take": "Prendere: {items}",
     "reminder_unnamed": "Promemoria di un oggetto eliminato",
     "reminder_and_others": "{items} e {count} in più",
     "reminder_to_pack": "Da mettere in valigia: {items}",
     "reminder_packed": "Tutto è in valigia.",
-    "reminder_title": "Promemoria di Valises",
+    "reminder_title": "Promemoria di Suitcase List",
     "reminder_done": "Fatto",
     "reminder_snooze": "Tra 15 min",
-    "reminder_channel": "Promemoria di Valises"
+    "reminder_channel": "Promemoria di Suitcase List"
   }
 }

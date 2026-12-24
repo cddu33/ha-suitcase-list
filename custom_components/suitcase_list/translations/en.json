@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Valises",
-        "description": "Adds a \"Valises\" page to the menu, for every user of this Home Assistant. The lists stay on this server."
+        "title": "Suitcase List",
+        "description": "Adds a \"Suitcase List\" page to the menu, for every user of this Home Assistant. The lists stay on this server."
       }
     },
     "abort": {
@@ -13,7 +13,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Valises options",
+        "title": "Suitcase List options",
         "data": {
           "notify_devices": "Phones to notify",
           "sidebar_title": "Name in the menu",
@@ -45,14 +45,15 @@
     }
   },
   "common": {
+    "sidebar_title": "Suitcase List",
     "reminder_take": "Take: {items}",
     "reminder_unnamed": "Reminder about a deleted item",
     "reminder_and_others": "{items} and {count} more",
     "reminder_to_pack": "Still to pack: {items}",
     "reminder_packed": "Everything is packed.",
-    "reminder_title": "Valises reminder",
+    "reminder_title": "Suitcase List reminder",
     "reminder_done": "Done",
     "reminder_snooze": "In 15 min",
-    "reminder_channel": "Valises reminders"
+    "reminder_channel": "Suitcase List reminders"
   }
 }

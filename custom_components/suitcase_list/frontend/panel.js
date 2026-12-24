@@ -7,7 +7,7 @@
 // Page to open again: Home Assistant removes a panel left in the background.
 let lastLocation = "";
 
-class ValiseTrackerPanel extends HTMLElement {
+class SuitcaseListPanel extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
     this._show();
@@ -54,7 +54,7 @@ class ValiseTrackerPanel extends HTMLElement {
   _show() {
     if (this._frame || !this.isConnected || !this._hass || !this._panel) return;
     const frame = document.createElement("iframe");
-    frame.title = "Valises";
+    frame.title = this._panel.title ?? "Suitcase List";
     frame.allow = "clipboard-read; clipboard-write";
     frame.style.cssText = "display:block;width:100%;height:100%;border:0";
     frame.valiseHost = this._host();
@@ -89,7 +89,7 @@ class ValiseTrackerPanel extends HTMLElement {
       subscribe: async (onState) => {
         const stop = await connection.subscribeMessage(
           (state) => onState(JSON.stringify(state)),
-          { type: "valise_tracker/subscribe" },
+          { type: "suitcase_list/subscribe" },
           { resubscribe: false }
         );
         // Fails if the connection is lost: there is nothing left to stop.
@@ -103,7 +103,7 @@ class ValiseTrackerPanel extends HTMLElement {
         try {
           const { path } = await connection.sendMessagePromise({
             type: "auth/sign_path",
-            path: "/api/valise_tracker/export",
+            path: "/api/suitcase_list/export",
           });
           const link = document.createElement("a");
           link.href = path;
@@ -140,5 +140,5 @@ class ValiseTrackerPanel extends HTMLElement {
   }
 }
 
-customElements.get("valise-tracker-panel") ??
-  customElements.define("valise-tracker-panel", ValiseTrackerPanel);
+customElements.get("suitcase-list-panel") ??
+  customElements.define("suitcase-list-panel", SuitcaseListPanel);

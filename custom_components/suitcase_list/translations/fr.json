@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Valises",
+        "title": "Suitcase List",
         "description": "Ajoute une page « Valises » au menu, pour tous les utilisateurs de ce Home Assistant. Les listes restent sur ce serveur."
       }
     },
@@ -13,7 +13,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Options de Valises",
+        "title": "Options de Suitcase List",
         "data": {
           "notify_devices": "Téléphones à prévenir",
           "sidebar_title": "Nom dans le menu",
@@ -45,6 +45,7 @@
     }
   },
   "common": {
+    "sidebar_title": "Valises",
     "reminder_take": "Prendre : {items}",
     "reminder_unnamed": "Rappel d'un objet supprimé",
     "reminder_and_others": "{items} et {count} de plus",

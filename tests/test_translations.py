@@ -9,8 +9,8 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.translation import async_get_translations
 
-from custom_components.valise_tracker.const import DOMAIN
-from custom_components.valise_tracker.export import LANGUAGES
+from custom_components.suitcase_list.const import DOMAIN
+from custom_components.suitcase_list.export import LANGUAGES
 
 FILES = {
     file.stem: file

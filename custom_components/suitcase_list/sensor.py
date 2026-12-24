@@ -122,7 +122,7 @@ class ValiseSensor(SensorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="Valises",
+            name="Suitcase List",
             entry_type=DeviceEntryType.SERVICE,
         )
 

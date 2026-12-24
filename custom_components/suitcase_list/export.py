@@ -123,8 +123,8 @@ def _known(key: str | None, rows: dict[str, Row] | set[str]) -> str | None:
 class ExportView(HomeAssistantView):
     """Download of the file. The page asks for a signed address."""
 
-    url = "/api/valise_tracker/export"
-    name = "api:valise_tracker:export"
+    url = "/api/suitcase_list/export"
+    name = "api:suitcase_list:export"
 
     async def get(self, request: web.Request) -> web.Response:
         """Give the file."""
@@ -132,12 +132,12 @@ class ExportView(HomeAssistantView):
         entries = hass.config_entries.async_loaded_entries(DOMAIN)
         if not entries:
             return self.json_message(
-                "Valises is not loaded", HTTPStatus.SERVICE_UNAVAILABLE
+                "Suitcase List is not loaded", HTTPStatus.SERVICE_UNAVAILABLE
             )
         entry = entries[0]
         if not can_read(entry, request[KEY_HASS_USER]):
             raise Unauthorized
-        name = f"valise-tracker-{dt_util.now().date().isoformat()}.json"
+        name = f"suitcase-list-{dt_util.now().date().isoformat()}.json"
         return web.Response(
             body=json_bytes(build_export(entry.runtime_data, hass.config.language)),
             content_type="application/json",

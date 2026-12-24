@@ -1,4 +1,4 @@
-# Plan : intégration « Valises » pour Home Assistant
+# Plan : intégration « Suitcase List » pour Home Assistant
 
 - **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étapes 4 et 5 écrites, sauf la liste de tâches ; reste la photo de l'étape 3
 - **Date** : 24/12/2026
@@ -10,7 +10,7 @@ Ouvrir « Valises » depuis le menu de Home Assistant (HA), dans un navigateur o
 
 ## Décision
 
-Une **intégration** (`custom_components/valise_tracker`), pas une application HA (add-on) : la connexion, les rappels et les automatisations sont alors directs.
+Une **intégration** (`custom_components/suitcase_list`), pas une application HA (add-on) : la connexion, les rappels et les automatisations sont alors directs.
 
 **On garde les écrans Flutter et leur base locale. HA remplace Firebase** comme lieu de partage.
 
@@ -18,7 +18,7 @@ Une **intégration** (`custom_components/valise_tracker`), pas une application H
  App Compagnon ou navigateur                  Home Assistant
 ┌───────────────────────────────┐        ┌──────────────────────────────┐
 │ Panneau « Valises »           │        │ custom_components/           │
-│  └ iframe : app Flutter web   │        │   valise_tracker             │
+│  └ iframe : app Flutter web   │        │   suitcase_list              │
 │     écrans, règles, import    │ Web-   │  - lignes partagées (JSON)   │
 │     base SQLite de la page    │ Socket │  - photos du coffre          │
 │     HaTransport ◄─────────────┼────────┼► - commandes et abonnement   │
@@ -62,7 +62,7 @@ Ces points ont ensuite été repris avec le vrai code, voir l'étape 1.
 **À savoir** : ce dépôt est public. La page compilée y sera téléchargeable par tous, même si son code source reste privé. HACS exige un dépôt public ; une copie manuelle du dossier fonctionne aussi avec un dépôt privé.
 
 ```
-custom_components/valise_tracker/
+custom_components/suitcase_list/
   __init__.py        démarrage, arrêt
   manifest.json      une seule instance (single_config_entry)
   config_flow.py     ajout depuis l'interface de HA, sans YAML
@@ -81,7 +81,7 @@ hacs.json
 
 **Données.** Les mêmes lignes que le partage actuel : personnes, valises, affaires, rangement, photos, numéros, départ, rappels et objets des rappels. Elles sont dans un fichier JSON géré par HA (`Store`, avec version et migration), dans `.storage/`.
 
-**Photos.** Dans un dossier `valise_tracker/` de la configuration, jamais dans `www/`, qui est lisible sans connexion. L'intégration refuse les fichiers trop lourds et retire aussi les métadonnées, dont la position GPS.
+**Photos.** Dans un dossier `suitcase_list/` de la configuration, jamais dans `www/`, qui est lisible sans connexion. L'intégration refuse les fichiers trop lourds et retire aussi les métadonnées, dont la position GPS.
 
 **Sauvegarde.** Les deux emplacements font partie de la configuration, et les exclusions de la sauvegarde de HA ne les concernent pas. À confirmer par une vraie restauration.
 
@@ -91,10 +91,10 @@ hacs.json
 
 | Commande | Rôle |
 |---|---|
-| `valise_tracker/info` | Versions de l'intégration et du protocole, identité des données, heure du serveur, compteurs de changements |
-| `valise_tracker/fetch` | Lignes reçues depuis une date du serveur, toujours croissante |
-| `valise_tracker/push` | Écrire un lot, tout ou rien ; renvoie la version gardée quand elle est plus récente |
-| `valise_tracker/subscribe` | Être prévenu à chaque changement |
+| `suitcase_list/info` | Versions de l'intégration et du protocole, identité des données, heure du serveur, compteurs de changements |
+| `suitcase_list/fetch` | Lignes reçues depuis une date du serveur, toujours croissante |
+| `suitcase_list/push` | Écrire un lot, tout ou rien ; renvoie la version gardée quand elle est plus récente |
+| `suitcase_list/subscribe` | Être prévenu à chaque changement |
 
 Le serveur valide chaque ligne (champs, longueurs, quantités). La création d'espace, l'invitation et le retrait d'un membre n'ont plus de sens dans HA : `HaTransport` les refuse.
 

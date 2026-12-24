@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.valise_tracker.schema import InvalidRowError, check_row
+from custom_components.suitcase_list.schema import InvalidRowError, check_row
 
 from .common import item, row, suitcase, uid
 

@@ -1,6 +1,6 @@
 {
-  "domain": "valise_tracker",
-  "name": "Valises",
+  "domain": "suitcase_list",
+  "name": "Suitcase List",
   "after_dependencies": ["mobile_app"],
   "categories": ["productivity_information.calendars_todos"],
   "codeowners": ["@cddu33"],

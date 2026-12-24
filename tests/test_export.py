@@ -12,12 +12,12 @@ from pytest_homeassistant_custom_component.typing import (
     WebSocketGenerator,
 )
 
-from custom_components.valise_tracker.const import DOMAIN
-from custom_components.valise_tracker.store import Record
+from custom_components.suitcase_list.const import DOMAIN
+from custom_components.suitcase_list.store import Record
 
 from .common import item, now_ms, row, suitcase, uid
 
-URL = "/api/valise_tracker/export"
+URL = "/api/suitcase_list/export"
 
 SHIRT = uid(2)
 STROLLER = uid(3)
@@ -28,7 +28,7 @@ REMINDER = uid(5)
 @pytest.fixture
 async def entry(hass: HomeAssistant) -> MockConfigEntry:
     """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Valises")
+    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     return entry
@@ -183,7 +183,7 @@ async def test_signed_address(
     assert response.content_disposition.type == "attachment"
     name = response.content_disposition.filename
     assert name is not None
-    assert name.startswith("valise-tracker-20")
+    assert name.startswith("suitcase-list-20")
     assert name.endswith(".json")
 
 

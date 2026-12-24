@@ -17,14 +17,14 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.valise_tracker.const import CONF_NOTIFY_DEVICES, DOMAIN
-from custom_components.valise_tracker.reminders import (
+from custom_components.suitcase_list.const import CONF_NOTIFY_DEVICES, DOMAIN
+from custom_components.suitcase_list.reminders import (
     ACTION_DONE,
     ACTION_SNOOZE,
     EVENT_ACTION,
     instant_of,
 )
-from custom_components.valise_tracker.store import Record, ValiseStore
+from custom_components.suitcase_list.store import Record, ValiseStore
 
 from .common import item, row, uid
 
@@ -89,7 +89,7 @@ async def phones(
 @pytest.fixture
 async def entry(hass: HomeAssistant, phones: Phones) -> MockConfigEntry:
     """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Valises")
+    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -158,7 +158,7 @@ async def test_rings_once(
     assert sent[0][1]["title"] == "Passeports"
     assert sent[0][1]["message"] == "Rappel de Valises"
     data = sent[0][1]["data"]
-    assert data["clickAction"] == data["url"] == "/valises"
+    assert data["clickAction"] == data["url"] == "/suitcase-list"
     assert data["actions"] == [
         {"action": ACTION_DONE + REMINDER, "title": "Fait"},
         {"action": ACTION_SNOOZE + REMINDER, "title": "Dans 15 min"},
@@ -173,8 +173,8 @@ async def test_rings_once(
 @pytest.mark.parametrize(
     ("language", "message", "snooze"),
     [
-        ("pl", "Przypomnienie z Valises", "Za 15 min"),
-        ("sv", "Valises reminder", "In 15 min"),
+        ("pl", "Przypomnienie z Suitcase List", "Za 15 min"),
+        ("sv", "Suitcase List reminder", "In 15 min"),
     ],
 )
 async def test_language(  # noqa: PLR0913, PLR0917
@@ -452,7 +452,7 @@ async def test_without_phone(
     """Nothing breaks without the Companion app."""
     freezer.move_to("2026-07-01T08:00:00Z")
     await hass.config.async_update(time_zone="Europe/Paris")
-    entry = MockConfigEntry(domain=DOMAIN, title="Valises")
+    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await push(hass, entry, reminder())

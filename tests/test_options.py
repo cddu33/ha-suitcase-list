@@ -9,8 +9,8 @@ from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
-from custom_components.valise_tracker.const import DOMAIN
-from custom_components.valise_tracker.store import Record
+from custom_components.suitcase_list.const import DOMAIN
+from custom_components.suitcase_list.store import Record
 
 from .common import item, row, suitcase, uid
 
@@ -18,7 +18,7 @@ from .common import item, row, suitcase, uid
 @pytest.fixture
 async def entry(hass: HomeAssistant) -> MockConfigEntry:
     """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Valises")
+    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -49,7 +49,7 @@ async def push(
 
 def state(hass: HomeAssistant, key: str) -> str:
     """Return the state of a sensor."""
-    found = hass.states.get(f"sensor.valises_{key}")
+    found = hass.states.get(f"sensor.suitcase_list_{key}")
     assert found
     return found.state
 
@@ -58,7 +58,7 @@ async def test_defaults(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Saving without a change keeps everything as it was; a blank name too."""
     default = {
         "notify_devices": [],
-        "sidebar_title": "Valises",
+        "sidebar_title": "",
         "manage_access": False,
         "editors": [],
         "viewers": [],
@@ -71,6 +71,20 @@ async def test_defaults(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("language", "title"),
+    [("fr", "Valises"), ("de", "Suitcase List"), ("sv", "Suitcase List")],
+)
+async def test_name_in_the_menu(
+    hass: HomeAssistant, entry: MockConfigEntry, language: str, title: str
+) -> None:
+    """The default name follows the language, even once the options are saved."""
+    hass.config.language = language
+    assert (await configure(hass, entry, sidebar_title=title))["sidebar_title"] == ""
+    panel = hass.data["frontend_panels"]["suitcase-list"]
+    assert panel.sidebar_title == title
+
+
 async def test_menu(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """The menu changes at once, and comes back after a reload."""
     store = entry.runtime_data
@@ -78,7 +92,7 @@ async def test_menu(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     # The open pages listen to this one.
     assert entry.runtime_data is store
     for _ in range(2):
-        panel = hass.data["frontend_panels"]["valises"]
+        panel = hass.data["frontend_panels"]["suitcase-list"]
         assert panel.sidebar_title == "Bagages"
         assert panel.require_admin
         assert await hass.config_entries.async_reload(entry.entry_id)
@@ -109,12 +123,12 @@ async def test_choice_of_users(
         assert [option["value"] for option in field.config["options"]] == [user]
     # The menu stays for the user.
     await configure(hass, entry, manage_access=True, viewers=[user])
-    assert not hass.data["frontend_panels"]["valises"].require_admin
+    assert not hass.data["frontend_panels"]["suitcase-list"].require_admin
 
 
 async def ask(ws: Any, command: str, **values: Any) -> dict[str, Any]:
     """Send a command and return the answer."""
-    await ws.send_json_auto_id({"type": f"valise_tracker/{command}", **values})
+    await ws.send_json_auto_id({"type": f"suitcase_list/{command}", **values})
     return await ws.receive_json()
 
 
@@ -225,7 +239,7 @@ async def test_progress(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     assert state(hass, "remaining_to_pack") == "3"
     assert state(hass, "progress") == "50"
     devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
-    assert [device.name for device in devices] == ["Valises"]
+    assert [device.name for device in devices] == ["Suitcase List"]
 
 
 async def test_departure(hass: HomeAssistant, entry: MockConfigEntry) -> None:

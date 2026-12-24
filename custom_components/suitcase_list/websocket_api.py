@@ -30,7 +30,7 @@ def _entry(
     """Return the integration, or answer why the user cannot use it."""
     entries = hass.config_entries.async_loaded_entries(DOMAIN)
     if not entries:
-        connection.send_error(msg["id"], "not_loaded", "Valises is not loaded")
+        connection.send_error(msg["id"], "not_loaded", "Suitcase List is not loaded")
         return None
     if not can_read(entries[0], connection.user):
         connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "No access")
@@ -46,7 +46,7 @@ def _state(entry: ConfigEntry[ValiseStore], user: User) -> dict[str, Any]:
     return {**state, "can_read": is_reader, "can_write": can_write(entry, user)}
 
 
-@websocket_api.websocket_command({vol.Required("type"): "valise_tracker/info"})
+@websocket_api.websocket_command({vol.Required("type"): "suitcase_list/info"})
 @websocket_api.async_response
 async def ws_info(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -64,7 +64,7 @@ async def ws_info(
         )
 
 
-@websocket_api.websocket_command({vol.Required("type"): "valise_tracker/subscribe"})
+@websocket_api.websocket_command({vol.Required("type"): "suitcase_list/subscribe"})
 @callback
 def ws_subscribe(
     hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
@@ -91,7 +91,7 @@ def ws_subscribe(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "valise_tracker/fetch",
+        vol.Required("type"): "suitcase_list/fetch",
         vol.Required("collection"): vol.In(COLLECTIONS),
         vol.Optional("after"): vol.Any(None, int),
     }
@@ -110,7 +110,7 @@ def ws_fetch(
 
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "valise_tracker/push",
+        vol.Required("type"): "suitcase_list/push",
         vol.Required("records"): vol.All(
             [
                 {

@@ -2,8 +2,8 @@
   "config": {
     "step": {
       "user": {
-        "title": "Valises",
-        "description": "Voegt een pagina “Valises” toe aan het menu, voor alle gebruikers van deze Home Assistant. De lijsten blijven op deze server."
+        "title": "Suitcase List",
+        "description": "Voegt een pagina “Suitcase List” toe aan het menu, voor alle gebruikers van deze Home Assistant. De lijsten blijven op deze server."
       }
     },
     "abort": {
@@ -13,7 +13,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Opties van Valises",
+        "title": "Opties van Suitcase List",
         "data": {
           "notify_devices": "Telefoons voor de herinneringen",
           "sidebar_title": "Naam in het menu",
@@ -45,14 +45,15 @@
     }
   },
   "common": {
+    "sidebar_title": "Suitcase List",
     "reminder_take": "Meenemen: {items}",
     "reminder_unnamed": "Herinnering aan een verwijderd item",
     "reminder_and_others": "{items} en nog {count}",
     "reminder_to_pack": "Nog in te pakken: {items}",
     "reminder_packed": "Alles is ingepakt.",
-    "reminder_title": "Herinnering van Valises",
+    "reminder_title": "Herinnering van Suitcase List",
     "reminder_done": "Gedaan",
     "reminder_snooze": "Over 15 min",
-    "reminder_channel": "Herinneringen van Valises"
+    "reminder_channel": "Herinneringen van Suitcase List"
   }
 }

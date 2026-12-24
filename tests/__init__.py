@@ -1,1 +1,1 @@
-"""Tests of the Valises integration."""
+"""Tests of the Suitcase List integration."""

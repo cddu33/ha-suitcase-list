@@ -9,7 +9,7 @@ command -v uv >/dev/null && install=(uv pip install --quiet)
 
 # Home Assistant installs the requirements of its integrations when it starts
 # them; the test kit imports or starts some of them without doing so.
-python - <<'PY' >/tmp/valise_tracker_requirements.txt
+python - <<'PY' >/tmp/suitcase_list_requirements.txt
 import json
 from importlib.resources import files
 
@@ -36,4 +36,4 @@ while todo:
     print(*manifest.get("requirements", []), sep="\n")
     todo += manifest.get("dependencies", [])
 PY
-"${install[@]}" -r /tmp/valise_tracker_requirements.txt
+"${install[@]}" -r /tmp/suitcase_list_requirements.txt

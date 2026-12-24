@@ -28,9 +28,9 @@ from .const import (
     CONF_NOTIFY_DEVICES,
     CONF_SIDEBAR_TITLE,
     CONF_VIEWERS,
-    DEFAULT_SIDEBAR_TITLE,
     DOMAIN,
 )
+from .panel import async_default_title
 
 
 async def _async_users(hass: HomeAssistant) -> list[SelectOptionDict]:
@@ -59,9 +59,7 @@ def _schema(users: list[SelectOptionDict]) -> vol.Schema:
                     filter=DeviceFilterSelectorConfig(integration="mobile_app"),
                 )
             ),
-            vol.Optional(
-                CONF_SIDEBAR_TITLE, default=DEFAULT_SIDEBAR_TITLE
-            ): TextSelector(),
+            vol.Optional(CONF_SIDEBAR_TITLE, default=""): TextSelector(),
             vol.Optional(CONF_MANAGE_ACCESS, default=False): BooleanSelector(),
             vol.Optional(CONF_EDITORS, default=list): several_users,
             vol.Optional(CONF_VIEWERS, default=list): several_users,
@@ -80,7 +78,7 @@ class ValiseConfigFlow(ConfigFlow, domain=DOMAIN):
         """Confirm the installation."""
         if user_input is None:
             return self.async_show_form(step_id="user")
-        return self.async_create_entry(title="Valises", data={})
+        return self.async_create_entry(title="Suitcase List", data={})
 
     @staticmethod
     @callback
@@ -96,14 +94,19 @@ class ValiseOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show the options, or save them."""
+        default_title = await async_default_title(self.hass)
         if user_input is not None:
             title = user_input[CONF_SIDEBAR_TITLE].strip()
+            # Not kept: the default name follows the language.
+            if title == default_title:
+                title = ""
             return self.async_create_entry(
-                data={**user_input, CONF_SIDEBAR_TITLE: title or DEFAULT_SIDEBAR_TITLE}
+                data={**user_input, CONF_SIDEBAR_TITLE: title}
             )
         users = await _async_users(self.hass)
         known = {user["value"] for user in users}
         options = dict(self.config_entry.options)
+        options[CONF_SIDEBAR_TITLE] = options.get(CONF_SIDEBAR_TITLE) or default_title
         for key in (CONF_EDITORS, CONF_VIEWERS):
             # The form refuses the users that no longer exist.
             options[key] = [user for user in options.get(key, ()) if user in known]

@@ -1,16 +1,16 @@
-"""Constants of the Valises integration."""
+"""Constants of the Suitcase List integration."""
 
 from typing import Final
 
-DOMAIN: Final = "valise_tracker"
+DOMAIN: Final = "suitcase_list"
 
 # Version of the exchanges with the page. Increase it when an older page could no
 # longer work with this integration.
 PROTOCOL: Final = 1
 
-PANEL_URL: Final = "valises"
-PANEL_ELEMENT: Final = "valise-tracker-panel"
-STATIC_URL: Final = "/valise_tracker_static"
+PANEL_URL: Final = "suitcase-list"
+PANEL_ELEMENT: Final = "suitcase-list-panel"
+STATIC_URL: Final = "/suitcase_list_static"
 
 # Options of the integration.
 # Phones that receive the reminders, by identifier of device. Empty: all of them.
@@ -20,6 +20,5 @@ CONF_NOTIFY_DEVICES: Final = "notify_devices"
 CONF_MANAGE_ACCESS: Final = "manage_access"
 CONF_EDITORS: Final = "editors"
 CONF_VIEWERS: Final = "viewers"
+# Empty: the name in the language of Home Assistant.
 CONF_SIDEBAR_TITLE: Final = "sidebar_title"
-
-DEFAULT_SIDEBAR_TITLE: Final = "Valises"

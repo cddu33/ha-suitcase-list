@@ -14,7 +14,7 @@ from pytest_homeassistant_custom_component.typing import (
     WebSocketGenerator,
 )
 
-from custom_components.valise_tracker.const import DOMAIN, PROTOCOL
+from custom_components.suitcase_list.const import DOMAIN, PROTOCOL
 
 from .common import DEVICE_B, item, now_ms, suitcase, uid
 
@@ -22,7 +22,7 @@ from .common import DEVICE_B, item, now_ms, suitcase, uid
 @pytest.fixture
 async def entry(hass: HomeAssistant) -> MockConfigEntry:
     """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Valises")
+    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     return entry
@@ -38,7 +38,7 @@ async def ws(
 
 async def call(ws: Any, command: str, **values: Any) -> dict[str, Any]:
     """Send a command and return its answer, skipping the events."""
-    await ws.send_json_auto_id({"type": f"valise_tracker/{command}", **values})
+    await ws.send_json_auto_id({"type": f"suitcase_list/{command}", **values})
     while (msg := await ws.receive_json())["type"] == "event":
         pass
     return msg
@@ -71,7 +71,7 @@ async def test_panel(
     hass_client_no_auth: ClientSessionGenerator,
 ) -> None:
     """The menu entry follows the integration, and its files are served."""
-    panel = hass.data["frontend_panels"]["valises"]
+    panel = hass.data["frontend_panels"]["suitcase-list"]
     assert not panel.require_admin
     # Without it, the page is pushed down under the bars of the phone.
     assert panel.config["_panel_custom"]["handle_safe_area"]
@@ -79,9 +79,9 @@ async def test_panel(
     response = await client.get(panel.config["_panel_custom"]["module_url"])
     assert response.status == 200
     assert await hass.config_entries.async_unload(entry.entry_id)
-    assert "valises" not in hass.data["frontend_panels"]
+    assert "suitcase-list" not in hass.data["frontend_panels"]
     assert await hass.config_entries.async_setup(entry.entry_id)
-    assert "valises" in hass.data["frontend_panels"]
+    assert "suitcase-list" in hass.data["frontend_panels"]
 
 
 async def test_not_loaded(
@@ -135,7 +135,7 @@ async def test_all_or_none(ws: Any) -> None:
 
 async def test_too_many_rows(ws: Any) -> None:
     """Known rows can still change once the limit is reached."""
-    with patch("custom_components.valise_tracker.store.MAX_ROWS", 1):
+    with patch("custom_components.suitcase_list.store.MAX_ROWS", 1):
         await push(ws, suitcase())
         msg = await call(ws, "push", records=[suitcase(2)])
         assert msg["error"]["code"] == "refused"
@@ -145,7 +145,7 @@ async def test_too_many_rows(ws: Any) -> None:
 async def test_subscribe(hass: HomeAssistant, ws: Any, hass_ws_client: Any) -> None:
     """Another page learns that something changed."""
     other = await hass_ws_client(hass)
-    await other.send_json_auto_id({"type": "valise_tracker/subscribe"})
+    await other.send_json_auto_id({"type": "suitcase_list/subscribe"})
     assert (await other.receive_json())["success"]
     assert (await other.receive_json())["event"]["changes"] == {}
     await push(ws, suitcase())
