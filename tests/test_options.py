@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from custom_components.suitcase_list.const import FIRST_LIST
 
 from .common import item, push, row, suitcase, uid
+from .pages import Page
 
 
 async def configure(
@@ -107,12 +108,6 @@ async def test_choice_of_users(
     assert not hass.data["frontend_panels"]["suitcase-list"].require_admin
 
 
-async def ask(ws: Any, command: str, **values: Any) -> dict[str, Any]:
-    """Send a command and return the answer."""
-    await ws.send_json_auto_id({"type": f"suitcase_list/{command}", **values})
-    return await ws.receive_json()
-
-
 @pytest.mark.parametrize(
     ("roles", "reads", "writes"),
     [
@@ -133,9 +128,9 @@ async def test_rights(  # noqa: PLR0913, PLR0917
     writes: bool,
 ) -> None:
     """Every command follows the rights; an administrator has them all."""
-    user = await hass_ws_client(hass, hass_read_only_access_token)
-    admin = await hass_ws_client(hass)
-    state = (await ask(user, "info"))["result"]
+    user = Page(await hass_ws_client(hass, hass_read_only_access_token))
+    admin = Page(await hass_ws_client(hass))
+    state = (await user.ask("info"))["result"]
     assert (state["can_read"], state["can_write"]) == (True, True)
     chosen = {role: [hass_read_only_user.id] for role in roles}
     await configure(hass, entry, manage_access=True, **chosen)
@@ -146,13 +141,13 @@ async def test_rights(  # noqa: PLR0913, PLR0917
         ("subscribe", {}, reads),
     ]
     for command, values, expected in commands:
-        answer = await ask(user, command, **values)
+        answer = await user.ask(command, **values)
         assert answer["success"] is expected
         if not expected:
             assert answer["error"]["code"] == "unauthorized"
         elif command == "info":
             assert answer["result"]["can_write"] is writes
-        assert (await ask(admin, command, **values))["success"]
+        assert (await admin.ask(command, **values))["success"]
 
 
 async def test_open_page(
@@ -163,12 +158,12 @@ async def test_open_page(
     hass_read_only_user: MockUser,
 ) -> None:
     """An open page learns its new rights at once."""
-    page = await hass_ws_client(hass, hass_read_only_access_token)
+    page = Page(await hass_ws_client(hass, hass_read_only_access_token))
     await push(hass, entry, suitcase())
-    assert (await ask(page, "subscribe"))["success"]
+    assert (await page.ask("subscribe"))["success"]
 
     async def event() -> tuple[bool, bool, dict[str, int]]:
-        state = (await page.receive_json())["event"]
+        [state] = await page.new_events()
         assert state["space_id"]
         return state["can_read"], state["can_write"], state["changes"]
 
@@ -185,7 +180,7 @@ async def test_open_page(
 
 
 async def test_progress(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    """The pieces are counted as in the app."""
+    """The pieces are counted as in the page."""
     assert state(hass, "remaining_to_pack") == "0"
     assert state(hass, "progress") == "unknown"
 

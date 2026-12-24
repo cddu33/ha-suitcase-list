@@ -32,6 +32,9 @@ MAX_LISTS: Final = 50
 MAX_NAME: Final = 60
 
 
+type ValiseConfigEntry = ConfigEntry[ValiseLists]
+
+
 class ListError(Exception):
     """Something that can never be done. The message never tells about another list."""
 
@@ -85,7 +88,7 @@ class ValiseLists:
     one disappears before its files: a sudden stop never leaves half a list.
     """
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ValiseConfigEntry) -> None:
         """Prepare the file; nothing is read before async_load."""
         self._hass = hass
         self._entry = entry

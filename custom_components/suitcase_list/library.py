@@ -62,7 +62,7 @@ class PhotoLibrary:
                     "file": FileField(
                         name="file",
                         filename=name,
-                        file=BytesIO(data),  # type: ignore[arg-type]
+                        file=BytesIO(data),
                         content_type="image/jpeg",
                         headers=CIMultiDictProxy(CIMultiDict()),
                     )
@@ -150,6 +150,3 @@ def _sync(path: Path) -> None:
     """Wait until the file is really on the disk: our own copy is then deleted."""
     with path.open("rb") as file:
         os.fsync(file.fileno())
-
-
-__all__ = ["LibraryError", "PhotoLibrary", "digest_of"]

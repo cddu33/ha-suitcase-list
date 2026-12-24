@@ -1,6 +1,5 @@
 """Suitcases, their contents, and a page to pack them together."""
 
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
@@ -9,7 +8,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import export, websocket_api
 from .const import DOMAIN
-from .lists import ValiseLists
+from .lists import ValiseConfigEntry, ValiseLists
 from .panel import async_add_panel, async_remove_panel, async_serve_files
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -17,8 +16,6 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
 
 DATA_URL: HassKey[str] = HassKey(DOMAIN)
-
-type ValiseConfigEntry = ConfigEntry[ValiseLists]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

@@ -43,7 +43,7 @@ async def test_content(
     entry: MockConfigEntry,
     hass_client: ClientSessionGenerator,
 ) -> None:
-    """Everything that is still there is written, as the app reads it."""
+    """Everything that is still there is written, as the page reads it."""
     hass.config.language = "pt-BR"
     stroller = item(
         name="Poussette", ownerId=uid(9), plannedQuantity=1, plannedSuitcaseId=STROLLER
@@ -82,7 +82,6 @@ async def test_content(
     assert response.headers["Cache-Control"] == "no-store"
     content = json.loads(await response.read())
     assert content.pop("exportedAt").endswith("Z")
-    # The same text is read by `ha_export_test.dart`, in the app.
     assert content == {
         "format": "valise-tracker-export",
         "version": 1,

@@ -1,6 +1,7 @@
 """A list in one file, that this page can read again.
 
-Same format as the export of the Android app: `valise-tracker-export`, version 1.
+The format, `valise-tracker-export` version 1, never changes: older files are kept
+for years, and other applications read them.
 """
 
 from base64 import b64encode
@@ -25,7 +26,7 @@ from .store import ValiseStore
 FORMAT: Final = "valise-tracker-export"
 VERSION: Final = 1
 
-# Of the names of the catalog in the app.
+# Of the names of the catalog.
 LANGUAGES: Final = ("fr", "en", "de", "es", "it", "nl", "pl", "pt")
 
 
@@ -46,7 +47,7 @@ def build_export(
     departure = store.active("departures").get("departure")
     reminder_items = [key.split("_") for key in store.active("reminderItems")]
     # An item that goes in no suitcase, such as a stroller, has a suitcase with
-    # its own identifier, which only means something in the app.
+    # its own identifier, which means nothing outside.
     loose = stored.keys() & items.keys()
     suitcases = {key: row for key, row in stored.items() if key not in loose}
     short_language = language.partition("-")[0]

@@ -37,7 +37,7 @@ REMINDER = {
     ],
 )
 def test_accepted(record: dict[str, Any]) -> None:
-    """Everything that the app can send."""
+    """Everything that a page can send."""
     check_row(record["collection"], record["id"], record["data"])
 
 

@@ -1,4 +1,4 @@
-"""Texts of Home Assistant, in the languages of the app."""
+"""Texts of Home Assistant, in the languages of the page."""
 
 import json
 import string
@@ -37,7 +37,7 @@ def placeholders(text: str) -> set[str]:
 
 
 def test_languages() -> None:
-    """All those of the app, and the variants that Home Assistant offers.
+    """All those of the page, and the variants that Home Assistant offers.
 
     It never looks for "pt" when the language is "pt-BR": only for English.
     """

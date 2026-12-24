@@ -10,8 +10,8 @@ NO_ACCESS = {"code": "unauthorized", "message": "No access"}
 class Page:
     """A page of a user. Its events are kept apart from the answers."""
 
-    def __init__(self, ws: Any, user: User) -> None:
-        """Use this connection."""
+    def __init__(self, ws: Any, user: User | None = None) -> None:
+        """Use this connection; the user is only needed to give rights."""
         self._ws = ws
         self.user = user
         self.events: list[dict[str, Any]] = []

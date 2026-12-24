@@ -15,7 +15,7 @@ from homeassistant.helpers.translation import async_get_translations
 from .const import DOMAIN, FIRST_LIST
 from .library import LibraryError, PhotoLibrary, digest_of
 from .photos import PhotoFolder, check_photo
-from .schema import COLLECTIONS, InvalidRowError, Row, check_row, version_of
+from .schema import InvalidRowError, Row, check_row, version_of
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ PLACE_TEXTS = {
 }
 
 # Beyond this advance, a date comes from a wrong clock, and nobody could replace
-# the row. The app corrects its dates after 5 minutes.
+# the row. The page corrects its dates after 5 minutes.
 MAX_ADVANCE_MS = 10 * 60 * 1000
 
 # Far above any family, but low enough to protect the server.
@@ -200,6 +200,19 @@ class ValiseStore:
             for row_id, row in self._data["rows"].get(collection, {}).items()
             if row["data"]["deletedAt"] is None
         }
+
+    @callback
+    def packed_quantities(self) -> dict[str, int]:
+        """Return how many pieces of each item are in a suitcase."""
+        # An item without a suitcase has a row among them, with its identifier.
+        suitcases = self.active("suitcases")
+        packed: dict[str, int] = {}
+        for link_id, link in self.active("itemSuitcases").items():
+            item_id, suitcase_id = link_id.split("_")
+            # Deleted on a device while another one was packing it.
+            if suitcase_id in suitcases:
+                packed[item_id] = packed.get(item_id, 0) + link["quantity"]
+        return packed
 
     async def async_push(
         self, records: list[Record], *, base: Row | None = None
@@ -440,6 +453,3 @@ class ValiseStore:
         """Call the listener after each change, until the result is called."""
         self._listeners.add(listener)
         return lambda: self._listeners.discard(listener)
-
-
-__all__ = ["COLLECTIONS", "Record", "ValiseStore"]

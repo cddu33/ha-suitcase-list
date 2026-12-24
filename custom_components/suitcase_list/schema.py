@@ -1,7 +1,7 @@
 """What the page can store: the kinds of rows and their limits.
 
-The app has the same limits in `sync_entities.dart` and in its database: change
-both together. A row that breaks one would be refused by every device.
+The page has the same limits in `frontend/src/transfer/schema.ts`: change both
+together. It would otherwise send rows that are refused here.
 """
 
 import re
@@ -126,7 +126,7 @@ FIELDS: Final[dict[str, dict[str, Check]]] = {
     },
     "reminderItems": {},
     # Who is reminded, by identifier of user, written as a UUID; none: everybody.
-    # Not in the app nor in its files: these users only exist here.
+    # Not in the exported files: these users only exist here.
     "reminderUsers": {},
 }
 

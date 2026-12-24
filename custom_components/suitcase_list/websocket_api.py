@@ -2,18 +2,18 @@
 
 import binascii
 from base64 import b64decode, b64encode
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
 from homeassistant.auth.models import User
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.loader import async_get_integration
 
-from .access import can_manage, can_read, can_write
+from .access import ListAccess, can_manage, can_read, can_write
 from .const import DOMAIN, FIRST_LIST, PROTOCOL
-from .lists import ListError, ValiseList, ValiseLists
+from .lists import ListError, ValiseConfigEntry, ValiseList
 from .photos import MAX_BYTES
 from .schema import COLLECTIONS, InvalidRowError
 from .store import Record
@@ -42,7 +42,7 @@ def async_register(hass: HomeAssistant) -> None:
 
 
 type Connection = websocket_api.ActiveConnection
-type Entry = ConfigEntry[ValiseLists]
+type Right = Callable[[ValiseConfigEntry, User, ListAccess], bool]
 
 # Missing: the only one that an older page knows.
 LIST_ID = {vol.Optional("list_id", default=FIRST_LIST): str}
@@ -50,7 +50,7 @@ LIST_ID = {vol.Optional("list_id", default=FIRST_LIST): str}
 
 def _entry(
     hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
-) -> Entry | None:
+) -> ValiseConfigEntry | None:
     """Return the integration, or answer that it is not ready."""
     if entries := hass.config_entries.async_loaded_entries(DOMAIN):
         return entries[0]
@@ -64,19 +64,34 @@ def _refuse_access(connection: Connection, msg: dict[str, Any]) -> None:
 
 
 def _open(
-    hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
-) -> tuple[Entry, ValiseList] | None:
+    hass: HomeAssistant,
+    connection: Connection,
+    msg: dict[str, Any],
+    has_right: Right = can_read,
+) -> tuple[ValiseConfigEntry, ValiseList] | None:
     """Return the list that the page names, or answer why it cannot be used."""
     if (entry := _entry(hass, connection, msg)) is None:
         return None
     found = entry.runtime_data.get(msg["list_id"])
-    if found is None or not can_read(entry, connection.user, found.access):
+    if found is None or not has_right(entry, connection.user, found.access):
         _refuse_access(connection, msg)
         return None
     return entry, found
 
 
-def _state(entry: Entry, found: ValiseList, user: User) -> dict[str, Any]:
+async def _async_answer(
+    connection: Connection, msg: dict[str, Any], change: Awaitable[Any]
+) -> None:
+    """Answer with the result of a change, or why it can never be done."""
+    try:
+        result = await change
+    except (ListError, InvalidRowError) as err:
+        connection.send_error(msg["id"], "refused", str(err))
+    else:
+        connection.send_result(msg["id"], {} if result is None else result)
+
+
+def _state(entry: ValiseConfigEntry, found: ValiseList, user: User) -> dict[str, Any]:
     """Return the state of the data, and what this user can do with it."""
     state = found.store.info()
     exists = entry.runtime_data.get(found.id) is found
@@ -176,20 +191,15 @@ async def ws_push(
     hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
 ) -> None:
     """Write rows, all or none."""
-    if (opened := _open(hass, connection, msg)) is None:
+    if (opened := _open(hass, connection, msg, can_write)) is None:
         return
-    entry, found = opened
-    if not can_write(entry, connection.user, found.access):
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Read only")
-        return
-    try:
-        kept = await found.store.async_push(
-            [Record(**record) for record in msg["records"]]
-        )
-    except InvalidRowError as err:
-        connection.send_error(msg["id"], "refused", str(err))
-        return
-    connection.send_result(msg["id"], {"kept": kept})
+    store = opened[1].store
+
+    async def write() -> dict[str, Any]:
+        records = [Record(**record) for record in msg["records"]]
+        return {"kept": await store.async_push(records)}
+
+    await _async_answer(connection, msg, write())
 
 
 @websocket_api.websocket_command(
@@ -206,20 +216,15 @@ async def ws_put_photo(
     hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
 ) -> None:
     """Keep the image of a photo, sent before its row."""
-    if (opened := _open(hass, connection, msg)) is None:
-        return
-    entry, found = opened
-    if not can_write(entry, connection.user, found.access):
-        connection.send_error(msg["id"], websocket_api.ERR_UNAUTHORIZED, "Read only")
+    if (opened := _open(hass, connection, msg, can_write)) is None:
         return
     try:
-        await found.store.async_put_photo(
-            msg["photo_id"], b64decode(msg["data"], validate=True)
-        )
-    except (InvalidRowError, binascii.Error) as err:
+        data = b64decode(msg["data"], validate=True)
+    except binascii.Error as err:
         connection.send_error(msg["id"], "refused", str(err))
         return
-    connection.send_result(msg["id"], {})
+    change = opened[1].store.async_put_photo(msg["photo_id"], data)
+    await _async_answer(connection, msg, change)
 
 
 @websocket_api.websocket_command(
@@ -244,10 +249,12 @@ async def ws_get_photo(
 # The lists themselves
 
 
-def _describe(entry: Entry, found: ValiseList, user: User) -> dict[str, Any]:
+def _describe(
+    entry: ValiseConfigEntry, found: ValiseList, user: User
+) -> dict[str, Any]:
     """Return what this user may know about a list that they can read."""
     is_manager = can_manage(entry, user, found.access)
-    described = {
+    described: dict[str, Any] = {
         "id": found.id,
         "name": found.name,
         "is_restricted": found.access.is_restricted,
@@ -262,7 +269,7 @@ def _describe(entry: Entry, found: ValiseList, user: User) -> dict[str, Any]:
     return described
 
 
-def _lists_of(entry: Entry, user: User) -> dict[str, Any]:
+def _lists_of(entry: ValiseConfigEntry, user: User) -> dict[str, Any]:
     return {
         "lists": [
             _describe(entry, found, user)
@@ -311,14 +318,14 @@ async def ws_create_list(
     if not can_write(entry, connection.user):
         _refuse_access(connection, msg)
         return
-    try:
+
+    async def create() -> dict[str, Any]:
         found = await entry.runtime_data.async_create(
             msg["name"], connection.user, is_restricted=msg["is_restricted"]
         )
-    except ListError as err:
-        connection.send_error(msg["id"], "refused", str(err))
-        return
-    connection.send_result(msg["id"], _describe(entry, found, connection.user))
+        return _describe(entry, found, connection.user)
+
+    await _async_answer(connection, msg, create())
 
 
 @websocket_api.websocket_command(
@@ -333,34 +340,15 @@ async def ws_rename_list(
     hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
 ) -> None:
     """Rename a list, as any other change of its content."""
-    if (opened := _open(hass, connection, msg)) is None:
+    if (opened := _open(hass, connection, msg, can_write)) is None:
         return
     entry, found = opened
-    if not can_write(entry, connection.user, found.access):
-        _refuse_access(connection, msg)
-        return
-    try:
-        await entry.runtime_data.async_rename(found, msg["name"])
-    except ListError as err:
-        connection.send_error(msg["id"], "refused", str(err))
-        return
-    connection.send_result(msg["id"], {})
-
-
-def _open_as_manager(
-    hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
-) -> tuple[Entry, ValiseList] | None:
-    if (opened := _open(hass, connection, msg)) is None:
-        return None
-    entry, found = opened
-    if not can_manage(entry, connection.user, found.access):
-        _refuse_access(connection, msg)
-        return None
-    return opened
+    change = entry.runtime_data.async_rename(found, msg["name"])
+    await _async_answer(connection, msg, change)
 
 
 async def _async_choices(
-    hass: HomeAssistant, entry: Entry, found: ValiseList
+    hass: HomeAssistant, entry: ValiseConfigEntry, found: ValiseList
 ) -> list[User]:
     """Return those who can be chosen: the options must accept them.
 
@@ -388,7 +376,7 @@ async def ws_list_users(
     hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
 ) -> None:
     """Give the names to choose from, only to who manages the list."""
-    if (opened := _open_as_manager(hass, connection, msg)) is None:
+    if (opened := _open(hass, connection, msg, can_manage)) is None:
         return
     entry, found = opened
     users = await _async_choices(hass, entry, found)
@@ -424,22 +412,18 @@ async def ws_set_list_access(
     hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
 ) -> None:
     """Choose who can open a list."""
-    if (opened := _open_as_manager(hass, connection, msg)) is None:
+    if (opened := _open(hass, connection, msg, can_manage)) is None:
         return
     entry, found = opened
     # Those that can no longer be chosen, such as a deleted user, are forgotten.
     known = {user.id for user in await _async_choices(hass, entry, found)}
-    try:
-        await entry.runtime_data.async_set_access(
-            found,
-            is_restricted=msg["is_restricted"],
-            editors=known.intersection(msg["editors"]),
-            viewers=known.intersection(msg["viewers"]),
-        )
-    except ListError as err:
-        connection.send_error(msg["id"], "refused", str(err))
-        return
-    connection.send_result(msg["id"], {})
+    change = entry.runtime_data.async_set_access(
+        found,
+        is_restricted=msg["is_restricted"],
+        editors=known.intersection(msg["editors"]),
+        viewers=known.intersection(msg["viewers"]),
+    )
+    await _async_answer(connection, msg, change)
 
 
 @websocket_api.websocket_command(
@@ -453,12 +437,8 @@ async def ws_delete_list(
     hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
 ) -> None:
     """Delete a list for everybody."""
-    if (opened := _open_as_manager(hass, connection, msg)) is None:
+    if (opened := _open(hass, connection, msg, can_manage)) is None:
         return
     entry, found = opened
-    try:
-        await entry.runtime_data.async_delete(found)
-    except ListError as err:
-        connection.send_error(msg["id"], "refused", str(err))
-        return
-    connection.send_result(msg["id"], {})
+    change = entry.runtime_data.async_delete(found)
+    await _async_answer(connection, msg, change)

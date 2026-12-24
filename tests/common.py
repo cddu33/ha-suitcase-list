@@ -1,4 +1,4 @@
-"""Rows as the app sends them."""
+"""Rows as the page sends them."""
 
 import time
 from typing import Any

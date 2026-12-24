@@ -17,27 +17,20 @@ from pytest_homeassistant_custom_component.typing import (
 from custom_components.suitcase_list.const import DOMAIN, PROTOCOL
 
 from .common import DEVICE_B, item, now_ms, suitcase, uid
+from .pages import Page
 
 
 @pytest.fixture
 async def ws(
     hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client: WebSocketGenerator
-) -> Any:
-    """Connect a page."""
-    return await hass_ws_client(hass)
+) -> Page:
+    """Open a page."""
+    return Page(await hass_ws_client(hass))
 
 
-async def call(ws: Any, command: str, **values: Any) -> dict[str, Any]:
-    """Send a command and return its answer, skipping the events."""
-    await ws.send_json_auto_id({"type": f"suitcase_list/{command}", **values})
-    while (msg := await ws.receive_json())["type"] == "event":
-        pass
-    return msg
-
-
-async def push(ws: Any, *records: dict[str, Any]) -> list[Any]:
+async def push(ws: Page, *records: dict[str, Any]) -> list[Any]:
     """Send rows that must be accepted."""
-    msg = await call(ws, "push", records=list(records))
+    msg = await ws.ask("push", records=list(records))
     assert msg["success"], msg
     return msg["result"]["kept"]
 
@@ -85,77 +78,75 @@ async def test_not_loaded(
 ) -> None:
     """The commands exist before the integration is ready."""
     assert await async_setup_component(hass, DOMAIN, {})
-    ws = await hass_ws_client(hass)
+    ws = Page(await hass_ws_client(hass))
     for command in ("info", "subscribe"):
-        msg = await call(ws, command)
+        msg = await ws.ask(command)
         assert msg["error"]["code"] == "not_loaded"
 
 
-async def test_push_and_fetch(ws: Any) -> None:
+async def test_push_and_fetch(ws: Page) -> None:
     """The rows come back as they were sent."""
     assert await push(ws, suitcase(), item()) == [None, None]
-    info = (await call(ws, "info"))["result"]
+    info = await ws.call("info")
     assert info["protocol"] == PROTOCOL
     assert info["changes"] == {"reminders": 1, "suitcases": 1, "items": 1}
 
-    fetched = (await call(ws, "fetch", collection="suitcases"))["result"]
+    fetched = await ws.call("fetch", collection="suitcases")
     assert fetched["rows"] == {uid(1): suitcase()["data"]}
     after = fetched["latest"]
-    fetched = (await call(ws, "fetch", collection="suitcases", after=after))["result"]
+    fetched = await ws.call("fetch", collection="suitcases", after=after)
     assert fetched == {"rows": {}, "latest": None}
     await push(ws, suitcase(3))
-    fetched = (await call(ws, "fetch", collection="suitcases", after=after))["result"]
+    fetched = await ws.call("fetch", collection="suitcases", after=after)
     assert list(fetched["rows"]) == [uid(3)]
 
 
-async def test_newest_wins(ws: Any) -> None:
+async def test_newest_wins(ws: Page) -> None:
     """The date decides, then the device; the same row changes nothing."""
     await push(ws, suitcase(version=2000, name="Récente"))
     kept = await push(ws, suitcase(version=1500, name="Ancienne"))
     assert kept[0]["name"] == "Récente"
     kept = await push(ws, suitcase(version=2000, name="Récente"))
     assert kept[0]["name"] == "Récente"
-    assert (await call(ws, "info"))["result"]["changes"] == {
+    assert (await ws.call("info"))["changes"] == {
         "reminders": 1,
         "suitcases": 1,
     }
     assert await push(ws, suitcase(version=2000, deviceId=DEVICE_B)) == [None]
-    assert (await call(ws, "info"))["result"]["changes"] == {
+    assert (await ws.call("info"))["changes"] == {
         "reminders": 1,
         "suitcases": 2,
     }
 
 
-async def test_all_or_none(ws: Any) -> None:
+async def test_all_or_none(ws: Page) -> None:
     """A single wrong row refuses the whole batch."""
     for wrong in (item(plannedQuantity=0), suitcase(3, now_ms() + 3_600_000)):
-        msg = await call(ws, "push", records=[suitcase(), wrong])
+        msg = await ws.ask("push", records=[suitcase(), wrong])
         assert msg["error"]["code"] == "refused"
         assert "Pull" not in msg["error"]["message"]
-    assert (await call(ws, "info"))["result"]["changes"] == {"reminders": 1}
+    assert (await ws.call("info"))["changes"] == {"reminders": 1}
 
 
-async def test_too_many_rows(ws: Any) -> None:
+async def test_too_many_rows(ws: Page) -> None:
     """Known rows can still change once the limit is reached."""
     # One is the default reminder.
     with patch("custom_components.suitcase_list.store.MAX_ROWS", 2):
         await push(ws, suitcase())
-        msg = await call(ws, "push", records=[suitcase(2)])
+        msg = await ws.ask("push", records=[suitcase(2)])
         assert msg["error"]["code"] == "refused"
         assert await push(ws, suitcase(version=2000)) == [None]
 
 
-async def test_subscribe(hass: HomeAssistant, ws: Any, hass_ws_client: Any) -> None:
+async def test_subscribe(hass: HomeAssistant, ws: Page, hass_ws_client: Any) -> None:
     """Another page learns that something changed."""
-    other = await hass_ws_client(hass)
-    await other.send_json_auto_id({"type": "suitcase_list/subscribe"})
-    assert (await other.receive_json())["success"]
-    assert (await other.receive_json())["event"]["changes"] == {"reminders": 1}
+    other = Page(await hass_ws_client(hass))
+    await other.call("subscribe")
     await push(ws, suitcase())
-    assert (await other.receive_json())["event"]["changes"] == {
-        "reminders": 1,
-        "suitcases": 1,
-    }
+    assert [event["changes"] for event in await other.new_events()] == [
+        {"reminders": 1},
+        {"reminders": 1, "suitcases": 1},
+    ]
 
 
 async def test_any_user(
@@ -165,26 +156,26 @@ async def test_any_user(
     hass_read_only_access_token: str,
 ) -> None:
     """The family does not need to be administrator."""
-    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    ws = Page(await hass_ws_client(hass, hass_read_only_access_token))
     assert await push(ws, suitcase()) == [None]
 
 
-async def test_restart(hass: HomeAssistant, entry: MockConfigEntry, ws: Any) -> None:
+async def test_restart(hass: HomeAssistant, entry: MockConfigEntry, ws: Page) -> None:
     """The data stays, and the pages see that the server started again."""
     await push(ws, suitcase())
-    before = (await call(ws, "info"))["result"]
+    before = await ws.call("info")
     assert await hass.config_entries.async_reload(entry.entry_id)
     assert entry.state is ConfigEntryState.LOADED
-    after = (await call(ws, "info"))["result"]
+    after = await ws.call("info")
     assert after["space_id"] == before["space_id"]
     assert after["changes"] == before["changes"]
     assert after["instance_id"] != before["instance_id"]
-    fetched = (await call(ws, "fetch", collection="suitcases"))["result"]
+    fetched = await ws.call("fetch", collection="suitcases")
     assert list(fetched["rows"]) == [uid(1)]
 
 
 async def test_removal_keeps_data(
-    hass: HomeAssistant, entry: MockConfigEntry, ws: Any, hass_storage: dict[str, Any]
+    hass: HomeAssistant, entry: MockConfigEntry, ws: Page, hass_storage: dict[str, Any]
 ) -> None:
     """Installing it again finds the lists."""
     await push(ws, suitcase())

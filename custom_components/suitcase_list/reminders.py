@@ -84,8 +84,8 @@ class Phone(NamedTuple):
 def is_only_if_missing(reminder_id: str) -> bool:
     """Tell whether a reminder only rings if something is still to pack.
 
-    The version of its UUID says it: 8 instead of 4. The app has the same rule
-    (`isOnlyIfMissing`): change both together.
+    The version of its UUID says it: 8 instead of 4. The page has the same rule
+    in `rows.ts`: change both together.
     """
     return reminder_id[14] == "8"
 
@@ -93,7 +93,7 @@ def is_only_if_missing(reminder_id: str) -> bool:
 def instant_of(reminder: Row, departure: str | None, zone: tzinfo) -> datetime | None:
     """Return when a reminder rings, in UTC; None if the departure is unknown.
 
-    Same rules as the app. A time skipped by a clock change becomes the one an
+    Same rules as the page. A time skipped by a clock change becomes the one an
     hour later; of two equal times, the first is used.
     """
     if (at := reminder["scheduledAt"]) is not None:
@@ -199,6 +199,16 @@ class ReminderSender:
             await self._file.async_remove()
 
     @callback
+    def diagnostics(self) -> dict[str, Any]:
+        """Return what helps to know why a reminder did not ring, without names."""
+        return {
+            "is_ready": self._is_ready,
+            "is_waiting": self._cancel_timer is not None,
+            "sent": len(self._state["sent"]),
+            "snoozed": len(self._state["snoozed"]),
+        }
+
+    @callback
     def _stop_timer(self) -> None:
         if self._cancel_timer:
             self._cancel_timer()
@@ -265,11 +275,14 @@ class ReminderSender:
         }
 
     def _restore(self, reminder_id: str, before: State) -> None:
-        for name in ("sent", "snoozed"):
-            if known := before[name].get(reminder_id):  # type: ignore[literal-required]
-                self._state[name][reminder_id] = known  # type: ignore[literal-required]
+        def restore[T](now: dict[str, T], then: dict[str, T]) -> None:
+            if reminder_id in then:
+                now[reminder_id] = then[reminder_id]
             else:
-                self._state[name].pop(reminder_id, None)  # type: ignore[literal-required]
+                now.pop(reminder_id, None)
+
+        restore(self._state["sent"], before["sent"])
+        restore(self._state["snoozed"], before["snoozed"])
 
     def _departure(self) -> str | None:
         row = self._rows.active("departures").get("departure")
@@ -584,11 +597,7 @@ class ReminderSender:
     def _items_of(self, items: dict[str, Row]) -> tuple[list[str], list[str]]:
         """Return the names of the items, and of those not entirely packed."""
         persons = self._rows.active("persons")
-        packed: dict[str, int] = {}
-        for link_id, link in self._rows.active("itemSuitcases").items():
-            item_id = link_id.split("_")[0]
-            packed[item_id] = packed.get(item_id, 0) + link["quantity"]
-
+        packed = self._rows.packed_quantities()
         names: list[str] = []
         to_pack: list[str] = []
         for item_id, item in items.items():

@@ -29,7 +29,7 @@ from custom_components.suitcase_list.store import (
     ValiseStore,
 )
 
-from ..common import departure, item, push, row, uid
+from ..common import departure, item, push, row, suitcase, uid
 from ..phones import CLEARED, REMINDER, Phones, reminder, wait
 
 MISSING = "10000000-0000-8000-8000-000000000005"
@@ -134,9 +134,9 @@ async def test_nothing_missing(
 ) -> None:
     """It is done without a word, and only once."""
     if has_items:
-        # A loose item is linked to itself.
+        # A loose item is packed in a suitcase that has its identifier.
         loose = row("itemSuitcases", f"{uid(11)}_{uid(11)}", quantity=2)
-        await push(hass, alone, *things(2), packed(10), loose)
+        await push(hass, alone, *things(2), packed(10), suitcase(11), loose)
     await push(hass, alone, missing(), reminder(scheduledAt="2026-07-01T10:31"))
     await wait(hass, freezer, 30)
     assert phones.take() == []
@@ -177,13 +177,27 @@ async def test_linked_items_deleted(
     phones: Phones,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Once all its items are deleted, it is about the whole list, as in the app."""
+    """Once all its items are deleted, it is about the whole list."""
     link = row("reminderItems", f"{MISSING}_{uid(10)}")
     gone = {**item(name="", deletedAt=1000), "id": uid(10)}
     await push(hass, alone, gone, things(2)[1], link, missing())
     await wait(hass, freezer, 30)
     messages = [message["message"] for _, message in phones.take()]
     assert messages == ["Reste à ranger : Objet 11"] * 2
+
+
+async def test_deleted_suitcase(
+    hass: HomeAssistant,
+    alone: MockConfigEntry,
+    phones: Phones,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """What was packed in a suitcase deleted since is missing."""
+    await push(hass, alone, *things(1), packed(10), missing())
+    await push(hass, alone, suitcase(version=2000, name="", deletedAt=2000))
+    await wait(hass, freezer, 30)
+    messages = [message["message"] for _, message in phones.take()]
+    assert messages == ["Reste à ranger : Objet 10"] * 2
 
 
 @pytest.mark.parametrize("is_packed", [True, False])

@@ -422,7 +422,7 @@ async def test_without_phone(
     ],
 )
 def test_clock_changes(minutes: int, leaves: str, expected: str) -> None:
-    """Same instants as in the app."""
+    """Same instants as in the page."""
     data = reminder(scheduledAt=None, minutesBeforeDeparture=minutes)["data"]
     assert instant_of(data, leaves, PARIS) == datetime.fromisoformat(expected)
     assert instant_of(data, None, PARIS) is None

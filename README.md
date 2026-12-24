@@ -25,7 +25,7 @@
 
 La page s'utilise dans l'application Home Assistant du téléphone ou dans un navigateur. Aucun compte ni service extérieur.
 
-> **À venir :** la liste de tâches. Le détail est dans [le plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
+> **À venir :** la liste de tâches. Le détail est dans [la page technique](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
 
 <!-- ha-marketplace:exclude-start -->
 ## Installer
@@ -142,7 +142,7 @@ Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez
 - **Et la photo du coffre ?** Elle est dans la bibliothèque de Home Assistant (**Médias → Image upload**), donc visible par tous ses utilisateurs, et une personne qui a l'adresse exacte de l'image peut l'ouvrir sans se connecter. Celle d'une liste limitée avec « Qui peut l'ouvrir » n'y va pas : elle reste dans un dossier privé, `suitcase_list`. Les deux sont dans les sauvegardes. Le lieu où la photo a été prise n'est jamais enregistré.
 - **Sans connexion**, une page déjà ouverte marche encore, mais elle ne peut pas s'ouvrir.
 - **Deux changements sur la même ligne** : le plus récent gagne.
-- **Un problème ?** [Signalez-le ici](https://github.com/cddu33/ha-suitcase-list/issues).
+- **Un problème ?** [Signalez-le ici](https://github.com/cddu33/ha-suitcase-list/issues), avec le fichier de **Paramètres → Appareils et services → Suitcase List → ⋮ → Télécharger les diagnostics**. Suitcase List n'y met que des nombres, aucun nom ni contenu de vos listes ; Home Assistant y ajoute des informations sur votre installation.
 
 ## Développement
 

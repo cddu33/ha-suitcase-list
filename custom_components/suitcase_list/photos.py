@@ -19,7 +19,7 @@ from homeassistant.core import HomeAssistant
 from .const import DOMAIN
 from .schema import UUID, InvalidRowError
 
-# Same limits as `TrunkPhotoProfile.shared` in the app.
+# Same limits as in `frontend/src/data/photo.ts`.
 MAX_BYTES: Final = 900 * 1024
 MAX_SIDE: Final = 2048
 

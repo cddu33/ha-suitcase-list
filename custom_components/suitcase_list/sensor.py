@@ -17,34 +17,21 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 
-from . import ValiseConfigEntry
 from .const import DOMAIN, FIRST_LIST
-from .lists import ValiseList
-from .schema import Row
+from .lists import ValiseConfigEntry, ValiseList
 from .store import ValiseStore
 
 PARALLEL_UPDATES = 0
 
 
-def _active(store: ValiseStore, collection: str) -> dict[str, Row]:
-    rows = store.fetch(collection)["rows"]
-    return {row_id: row for row_id, row in rows.items() if row["deletedAt"] is None}
-
-
 def _count(store: ValiseStore) -> tuple[int, int]:
-    """Return the planned and the remaining pieces, as the app counts them.
+    """Return the planned and the remaining pieces, as the page counts them.
 
     Item by item: two extra socks do not make up for a missing passport.
     """
-    suitcases = _active(store, "suitcases")
-    packed: dict[str, int] = {}
-    for link_id, link in _active(store, "itemSuitcases").items():
-        # An item without a suitcase has a row among them, with its identifier.
-        item_id, suitcase_id = link_id.split("_")
-        if suitcase_id in suitcases:
-            packed[item_id] = packed.get(item_id, 0) + link["quantity"]
+    packed = store.packed_quantities()
     planned = remaining = 0
-    for item_id, item in _active(store, "items").items():
+    for item_id, item in store.active("items").items():
         planned += item["plannedQuantity"]
         remaining += max(item["plannedQuantity"] - packed.get(item_id, 0), 0)
     return planned, remaining
@@ -61,7 +48,7 @@ def _progress(store: ValiseStore) -> int | None:
 
 
 def _departure(store: ValiseStore) -> datetime | None:
-    row = _active(store, "departures").get("departure")
+    row = store.active("departures").get("departure")
     if row is None:
         return None
     return datetime.fromisoformat(row["leavesAt"]).replace(
