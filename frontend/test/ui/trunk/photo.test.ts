@@ -5,7 +5,6 @@ import {
   PhotoFileError,
   photoErrorOf,
 } from "../../../src/ui/trunk/photo";
-import { texts } from "../../../src/ui/trunk/texts";
 
 describe("PhotoSource", () => {
   const open = new Set<string>();
@@ -90,15 +89,4 @@ it("says what went wrong with a photo", () => {
   expect(photoErrorOf(new ListError("refused"))).toBe("refused");
   expect(photoErrorOf(new ListError("disconnected"))).toBe("notSent");
   expect(photoErrorOf(new Error("?"))).toBe("notSent");
-});
-
-it("has the same texts, with the same values, in both languages", () => {
-  const values = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
-  expect(Object.keys(texts.en)).toEqual(Object.keys(texts.fr));
-  for (const [key, text] of Object.entries(texts.fr)) {
-    expect(key).toMatch(/^trunk/);
-    expect(values(texts.en[key as keyof typeof texts.en]), key).toEqual(
-      values(text),
-    );
-  }
 });

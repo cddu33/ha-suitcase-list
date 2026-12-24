@@ -20,6 +20,7 @@ export const styles = [
       --accent: var(--primary-color, #009ac7);
       --tint: color-mix(in srgb, var(--accent) 16%, transparent);
       --ha-button-height: 48px;
+      --ha-icon-button-size: 48px;
     }
     * {
       box-sizing: border-box;
@@ -123,6 +124,99 @@ export const styles = [
       -webkit-user-select: none;
       -webkit-touch-callout: none;
     }
+    /* Two fingers are for the zoom, one still scrolls the page. */
+    .picture {
+      touch-action: pan-x pan-y;
+    }
+    .sheet {
+      position: relative;
+      width: calc(100% * var(--scale));
+      aspect-ratio: var(--ratio);
+    }
+    .picture.zoomed {
+      overflow: auto;
+      scrollbar-width: none;
+      border-radius: var(--radius);
+    }
+    .picture.zoomed::-webkit-scrollbar {
+      display: none;
+    }
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      margin-top: 4px;
+    }
+    .level {
+      min-width: 72px;
+      min-height: 48px;
+      border-radius: 24px;
+      font-variant-numeric: tabular-nums;
+    }
+    .level:disabled,
+    .icon-button:disabled {
+      color: var(--disabled-text-color, #9e9e9e);
+      cursor: default;
+    }
+    .full-button {
+      margin-inline-start: 16px;
+    }
+
+    .stage[popover] {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      margin: 0;
+      padding: var(--safe-area-inset-top, 0px) var(--safe-area-inset-right, 0px)
+        var(--safe-area-inset-bottom, 0px) var(--safe-area-inset-left, 0px);
+      border: 0;
+      color: inherit;
+      background: var(--primary-background-color, #fafafa);
+      overflow: hidden;
+    }
+    [popover] .frame {
+      flex: 1;
+      min-height: 0;
+      container-type: size;
+    }
+    [popover] .picture {
+      display: grid;
+      place-content: safe center;
+      width: 100%;
+      height: 100%;
+      padding: 24px;
+      aspect-ratio: auto;
+      overflow: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      border-radius: 0;
+    }
+    [popover] .picture.placing {
+      box-shadow: inset 0 0 0 4px var(--accent);
+    }
+    [popover] .sheet {
+      width: calc(
+        min(100cqw - 48px, (100cqh - 48px) * var(--ratio)) * var(--scale)
+      );
+    }
+    [popover] .banner {
+      margin: 0;
+      border-radius: 0;
+    }
+    [popover] .hint {
+      margin: 0 16px 12px;
+    }
+    [popover] .selected-card {
+      width: min(560px, 100% - 16px);
+      margin: 4px auto 8px;
+    }
+
     .picture.editable:not(.waiting) {
       cursor: pointer;
     }
@@ -219,10 +313,32 @@ export const styles = [
       box-shadow: 0 0 0 6px #16222e;
     }
 
+    .alert,
+    ha-alert {
+      display: block;
+      margin: 12px 0;
+    }
+    .alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 8px 8px 16px;
+      border-radius: var(--radius);
+      background: color-mix(
+        in srgb,
+        var(--warning-color, #ffa600) 20%,
+        transparent
+      );
+    }
+    .alert.error {
+      background: color-mix(
+        in srgb,
+        var(--error-color, #db4437) 18%,
+        transparent
+      );
+    }
     .banner,
-    .error,
-    .busy,
-    .warning {
+    .busy {
       margin: 12px 0;
       padding: 8px 8px 8px 16px;
       border-radius: var(--radius);
@@ -239,31 +355,14 @@ export const styles = [
       display: block;
       padding-top: 8px;
     }
-    .error,
     .busy {
       display: flex;
       align-items: center;
       gap: 12px;
     }
-    .error {
-      justify-content: space-between;
-      background: color-mix(
-        in srgb,
-        var(--error-color, #db4437) 18%,
-        transparent
-      );
-    }
     .busy {
       min-height: 48px;
       background: var(--tint);
-    }
-    .warning {
-      padding: 12px 16px;
-      background: color-mix(
-        in srgb,
-        var(--warning-color, #ffa600) 20%,
-        transparent
-      );
     }
     .hint {
       text-align: center;
@@ -308,12 +407,19 @@ export const styles = [
     .name {
       font-size: var(--ha-font-size-l, 16px);
     }
-    .icon {
+    .icon-button {
       flex: none;
+      display: grid;
+      place-items: center;
       width: 48px;
       height: 48px;
-      padding: 12px;
+      padding: 0;
       border-radius: 50%;
+    }
+    .icon {
+      width: 24px;
+      height: 24px;
+      fill: currentColor;
     }
     .actions {
       display: flex;
@@ -349,7 +455,7 @@ export const styles = [
         var(--primary-text-color, #212121)
       );
     }
-    .button.main {
+    .button.accent {
       color: var(--text-primary-color, #fff);
       background: color-mix(in srgb, var(--accent) 82%, #000);
     }
@@ -363,38 +469,15 @@ export const styles = [
     }
     @media (hover: hover) {
       .button.plain:not(:disabled):hover,
-      .icon:hover,
+      .icon-button:not(:disabled):hover,
+      .level:not(:disabled):hover,
       button.row:not(.current):hover {
         background: color-mix(in srgb, var(--accent) 10%, transparent);
       }
     }
 
-    dialog {
-      width: min(440px, calc(100vw - 32px));
-      max-height: calc(100vh - 32px);
-      padding: 0;
-      color: inherit;
-      background: var(--card);
-      border: 0;
-      border-radius: var(--ha-border-radius-3xl, 24px);
-      box-shadow: 0 12px 40px rgb(0 0 0 / 40%);
-    }
-    dialog::backdrop {
-      background: rgb(0 0 0 / 50%);
-    }
-    .dialog {
-      padding: 24px 16px 12px;
-    }
-    .dialog > h2,
-    .dialog > p {
-      margin: 0 8px 12px;
-    }
-    .dialog > h2 {
-      font-size: var(--ha-font-size-xl, 20px);
-    }
     .choices {
-      max-height: 50vh;
-      overflow: auto;
+      margin: 0 -8px;
     }
     .choices .row {
       border-radius: var(--radius);
