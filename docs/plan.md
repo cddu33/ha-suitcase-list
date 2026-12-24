@@ -57,7 +57,7 @@ Ces points ont ensuite été repris avec le vrai code, voir l'étape 1.
 | Dépôt | Contenu |
 |---|---|
 | `valise-tracker` (privé) | Écrans, `lib/main_ha.dart`, `HaTransport`, compilation web |
-| `ha-valise-tracker` (public) | Intégration Python, page compilée, tests, documentation |
+| `ha-suitcase-list` (public) | Intégration Python, page compilée, tests, documentation |
 
 **À savoir** : ce dépôt est public. La page compilée y sera téléchargeable par tous, même si son code source reste privé. HACS exige un dépôt public ; une copie manuelle du dossier fonctionne aussi avec un dépôt privé.
 

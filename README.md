@@ -1,16 +1,16 @@
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo: a car trunk full of suitcases">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo: a car trunk full of suitcases">
 
 # Suitcase List for Home Assistant
 
-**English** · [Français](https://github.com/cddu33/ha-valise-tracker/blob/main/README.fr.md)
+**English** · [Français](https://github.com/cddu33/ha-suitcase-list/blob/main/README.fr.md)
 
 **What is in which suitcase, and what is left to pack?** Prepare your luggage together, from the Home Assistant menu. Everyone sees the same lists, and they stay on your server.
 
 <p>
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/valises.png" width="200" alt="The suitcases, with what is left to pack">
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/affaires.png" width="200" alt="The items, with their suitcase">
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/rappels.png" width="200" alt="The reminders and the departure date">
-<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/docs/images/coffre.png" width="200" alt="The numbered suitcases in the car trunk">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png" width="200" alt="The suitcases, with what is left to pack">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png" width="200" alt="The items, with their suitcase">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png" width="200" alt="The reminders and the departure date">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png" width="200" alt="The numbered suitcases in the car trunk">
 </p>
 
 The screenshots are in French. The page is available in English, French, German, Spanish, Italian, Dutch, Polish and Portuguese.
@@ -27,7 +27,7 @@ The screenshots are in French. The page is available in English, French, German,
 
 Use the page in the Home Assistant app on a phone, or in a browser. No account or outside service is needed.
 
-> **Trial version (0.2.0).** The photo of the trunk and the to-do list will come later: see [the plan](https://github.com/cddu33/ha-valise-tracker/blob/main/docs/plan.md) (in French).
+> **Trial version (0.2.0).** The photo of the trunk and the to-do list will come later: see [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
@@ -36,7 +36,7 @@ You need Home Assistant **2026.10** or later. Make a backup first.
 
 1. Add this repository to the Home Assistant Marketplace (to HACS before version 2026.11), then install "Suitcase List":
 
-   [![Open in the Marketplace or in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-valise-tracker&category=integration)
+   [![Open in the Marketplace or in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-suitcase-list&category=integration)
 
 2. With HACS, restart Home Assistant. With the Marketplace, only if it asks you to.
 3. Add the integration:
@@ -50,8 +50,8 @@ You need Home Assistant **2026.10** or later. Make a backup first.
 <details>
 <summary>If the buttons do not work, or without the Marketplace</summary>
 
-- **In the Marketplace** (Home Assistant 2026.11 or later): **Settings → Marketplace**, then add the repository `https://github.com/cddu33/ha-valise-tracker`, type **Integration**. Home Assistant first asks you to connect a GitHub account.
-- **In HACS** (Home Assistant 2026.10): menu ⋮ → **Custom repositories**, repository `https://github.com/cddu33/ha-valise-tracker`, type **Integration**. Then open "Suitcase List" and choose **Download**.
+- **In the Marketplace** (Home Assistant 2026.11 or later): **Settings → Marketplace**, then add the repository `https://github.com/cddu33/ha-suitcase-list`, type **Integration**. Home Assistant first asks you to connect a GitHub account.
+- **In HACS** (Home Assistant 2026.10): menu ⋮ → **Custom repositories**, repository `https://github.com/cddu33/ha-suitcase-list`, type **Integration**. Then open "Suitcase List" and choose **Download**.
 - **Without either**: copy the folder `custom_components/suitcase_list` of this repository into the `custom_components` folder of your configuration (create it if it does not exist).
 - **To add the integration**: **Settings → Devices & services → Add integration → Suitcase List**.
 
@@ -129,7 +129,7 @@ These files contain first names and are not encrypted: do not share them.
 - **Where is the data?** In the `.storage` folder of your configuration, so in the Home Assistant backups. Removing the integration keeps it.
 - **Without a connection**, a page that is already open still works, but it cannot be opened.
 - **Two changes on the same line**: the most recent one wins.
-- **A problem?** [Report it here](https://github.com/cddu33/ha-valise-tracker/issues).
+- **A problem?** [Report it here](https://github.com/cddu33/ha-suitcase-list/issues).
 
 ## Development
 
