@@ -96,6 +96,29 @@ class ValiseTrackerPanel extends HTMLElement {
         return () => void Promise.resolve(stop()).catch(() => {});
       },
 
+      // Starts the download of all the lists from the main page, as the backups
+      // of Home Assistant: its mobile app does not take a file made by a page.
+      // Answers like `call`.
+      exportData: async () => {
+        try {
+          const { path } = await connection.sendMessagePromise({
+            type: "auth/sign_path",
+            path: "/api/valise_tracker/export",
+          });
+          const link = document.createElement("a");
+          link.href = path;
+          link.target = "_blank";
+          link.download = "";
+          link.style.display = "none";
+          document.body.append(link);
+          link.click();
+          link.remove();
+          return JSON.stringify({ result: true });
+        } catch (error) {
+          return JSON.stringify({ error: String(error?.code ?? "unknown") });
+        }
+      },
+
       onConnection: (listener) => {
         connection.addEventListener("ready", () => listener(true));
         connection.addEventListener("disconnected", () => listener(false));
