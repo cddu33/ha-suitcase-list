@@ -53,6 +53,7 @@
     "reminder_unnamed": "Lembrete de um objeto excluído",
     "reminder_and_others": "{items} e mais {count}",
     "reminder_to_pack": "Por arrumar: {items}",
+    "reminder_missing": "Ainda há coisas por arrumar",
     "reminder_packed": "Está tudo arrumado.",
     "reminder_title": "Lembrete de Suitcase List",
     "reminder_done": "Feito",

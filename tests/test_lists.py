@@ -1,5 +1,6 @@
 """Several lists, and who can open each of them."""
 
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -15,6 +16,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.suitcase_list.const import DOMAIN, FIRST_LIST
+from custom_components.suitcase_list.store import DEFAULT_REMINDER
 
 from .common import suitcase, uid
 
@@ -113,14 +115,14 @@ async def restrict(
 
 
 async def test_old_data(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
-    """The lists of the previous version become the first one, untouched."""
+    """The lists of the previous version become the first one, and get a reminder."""
     old = {
         "space_id": "old-space",
         "clock": 7,
         "changes": {"suitcases": 3},
         "rows": {"suitcases": {uid(1): {"at": 7, "data": suitcase()["data"]}}},
     }
-    hass_storage[DOMAIN] = {"version": 1, "key": DOMAIN, "data": old}
+    hass_storage[DOMAIN] = {"version": 1, "key": DOMAIN, "data": deepcopy(old)}
     entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
     entry.add_to_hass(hass)
     # Also when it was interrupted: the lists are read again from the start.
@@ -129,15 +131,22 @@ async def test_old_data(hass: HomeAssistant, hass_storage: dict[str, Any]) -> No
         side_effect=OSError,
     ):
         assert not await hass.config_entries.async_setup(entry.entry_id)
+    # Added once: the next starts write nothing.
+    content = deepcopy(hass_storage[DOMAIN]["data"])
+    assert content["rows"].pop("reminders").keys() == {DEFAULT_REMINDER}
+    assert content["changes"].pop("reminders") == 1
+    assert content.pop("clock") > old["clock"]
+    assert content == {key: old[key] for key in ("space_id", "changes", "rows")}
+    content = deepcopy(hass_storage[DOMAIN]["data"])
     for _ in range(2):
         assert await hass.config_entries.async_reload(entry.entry_id)
         (first,) = entry.runtime_data.all()
         assert (first.id, first.name) == (FIRST_LIST, None)
         assert not first.access.is_restricted
         assert first.store.info()["space_id"] == "old-space"
-        assert first.store.info()["changes"] == {"suitcases": 3}
+        assert first.store.info()["changes"] == {"suitcases": 3, "reminders": 1}
         assert list(first.store.active("suitcases")) == [uid(1)]
-        assert hass_storage[DOMAIN]["data"] == old
+        assert hass_storage[DOMAIN]["data"] == content
 
 
 async def test_separate_lists(

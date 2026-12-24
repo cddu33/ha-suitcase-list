@@ -100,7 +100,7 @@ async def test_push_and_fetch(ws: Any) -> None:
     assert await push(ws, suitcase(), item()) == [None, None]
     info = (await call(ws, "info"))["result"]
     assert info["protocol"] == PROTOCOL
-    assert info["changes"] == {"suitcases": 1, "items": 1}
+    assert info["changes"] == {"reminders": 1, "suitcases": 1, "items": 1}
 
     fetched = (await call(ws, "fetch", collection="suitcases"))["result"]
     assert fetched["rows"] == {uid(1): suitcase()["data"]}
@@ -119,9 +119,15 @@ async def test_newest_wins(ws: Any) -> None:
     assert kept[0]["name"] == "Récente"
     kept = await push(ws, suitcase(version=2000, name="Récente"))
     assert kept[0]["name"] == "Récente"
-    assert (await call(ws, "info"))["result"]["changes"] == {"suitcases": 1}
+    assert (await call(ws, "info"))["result"]["changes"] == {
+        "reminders": 1,
+        "suitcases": 1,
+    }
     assert await push(ws, suitcase(version=2000, deviceId=DEVICE_B)) == [None]
-    assert (await call(ws, "info"))["result"]["changes"] == {"suitcases": 2}
+    assert (await call(ws, "info"))["result"]["changes"] == {
+        "reminders": 1,
+        "suitcases": 2,
+    }
 
 
 async def test_all_or_none(ws: Any) -> None:
@@ -130,12 +136,13 @@ async def test_all_or_none(ws: Any) -> None:
         msg = await call(ws, "push", records=[suitcase(), wrong])
         assert msg["error"]["code"] == "refused"
         assert "Pull" not in msg["error"]["message"]
-    assert (await call(ws, "info"))["result"]["changes"] == {}
+    assert (await call(ws, "info"))["result"]["changes"] == {"reminders": 1}
 
 
 async def test_too_many_rows(ws: Any) -> None:
     """Known rows can still change once the limit is reached."""
-    with patch("custom_components.suitcase_list.store.MAX_ROWS", 1):
+    # One is the default reminder.
+    with patch("custom_components.suitcase_list.store.MAX_ROWS", 2):
         await push(ws, suitcase())
         msg = await call(ws, "push", records=[suitcase(2)])
         assert msg["error"]["code"] == "refused"
@@ -147,9 +154,12 @@ async def test_subscribe(hass: HomeAssistant, ws: Any, hass_ws_client: Any) -> N
     other = await hass_ws_client(hass)
     await other.send_json_auto_id({"type": "suitcase_list/subscribe"})
     assert (await other.receive_json())["success"]
-    assert (await other.receive_json())["event"]["changes"] == {}
+    assert (await other.receive_json())["event"]["changes"] == {"reminders": 1}
     await push(ws, suitcase())
-    assert (await other.receive_json())["event"]["changes"] == {"suitcases": 1}
+    assert (await other.receive_json())["event"]["changes"] == {
+        "reminders": 1,
+        "suitcases": 1,
+    }
 
 
 async def test_any_user(

@@ -53,6 +53,7 @@
     "reminder_unnamed": "Promemoria di un oggetto eliminato",
     "reminder_and_others": "{items} e {count} in più",
     "reminder_to_pack": "Da mettere in valigia: {items}",
+    "reminder_missing": "Ci sono ancora cose da mettere in valigia",
     "reminder_packed": "Tutto è in valigia.",
     "reminder_title": "Promemoria di Suitcase List",
     "reminder_done": "Fatto",

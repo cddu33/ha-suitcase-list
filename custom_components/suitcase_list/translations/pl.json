@@ -53,6 +53,7 @@
     "reminder_unnamed": "Przypomnienie o usuniętej rzeczy",
     "reminder_and_others": "{items} i jeszcze {count}",
     "reminder_to_pack": "Do spakowania: {items}",
+    "reminder_missing": "Zostały jeszcze rzeczy do spakowania",
     "reminder_packed": "Wszystko spakowane.",
     "reminder_title": "Przypomnienie z Suitcase List",
     "reminder_done": "Zrobione",

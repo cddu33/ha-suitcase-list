@@ -193,16 +193,16 @@ async def test_open_page(
         assert state["space_id"]
         return state["can_read"], state["can_write"], state["changes"]
 
-    assert await event() == (True, True, {"suitcases": 1})
+    assert await event() == (True, True, {"reminders": 1, "suitcases": 1})
     user = [hass_read_only_user.id]
     await configure(hass, entry, manage_access=True, viewers=user)
-    assert await event() == (True, False, {"suitcases": 1})
+    assert await event() == (True, False, {"reminders": 1, "suitcases": 1})
     await configure(hass, entry, manage_access=True)
     assert await event() == (False, False, {})
     # Nothing more, until the access comes back.
     await push(hass, entry, suitcase(7))
     await configure(hass, entry, manage_access=True, editors=user)
-    assert await event() == (True, True, {"suitcases": 2})
+    assert await event() == (True, True, {"reminders": 1, "suitcases": 2})
 
 
 async def test_progress(hass: HomeAssistant, entry: MockConfigEntry) -> None:

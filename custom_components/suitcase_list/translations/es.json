@@ -53,6 +53,7 @@
     "reminder_unnamed": "Recordatorio de un objeto eliminado",
     "reminder_and_others": "{items} y {count} más",
     "reminder_to_pack": "Por meter: {items}",
+    "reminder_missing": "Todavía quedan cosas por meter",
     "reminder_packed": "Todo está metido.",
     "reminder_title": "Recordatorio de Suitcase List",
     "reminder_done": "Hecho",

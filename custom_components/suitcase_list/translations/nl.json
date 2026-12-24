@@ -53,6 +53,7 @@
     "reminder_unnamed": "Herinnering aan een verwijderd item",
     "reminder_and_others": "{items} en nog {count}",
     "reminder_to_pack": "Nog in te pakken: {items}",
+    "reminder_missing": "Er moeten nog spullen worden ingepakt",
     "reminder_packed": "Alles is ingepakt.",
     "reminder_title": "Herinnering van Suitcase List",
     "reminder_done": "Gedaan",

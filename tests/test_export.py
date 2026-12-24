@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
@@ -13,7 +14,7 @@ from pytest_homeassistant_custom_component.typing import (
 )
 
 from custom_components.suitcase_list.const import DOMAIN, FIRST_LIST
-from custom_components.suitcase_list.store import Record
+from custom_components.suitcase_list.store import DEFAULT_REMINDER, Record
 
 from .common import item, now_ms, row, suitcase, uid
 
@@ -46,8 +47,18 @@ def placement(number: int, suitcase_id: str) -> dict[str, Any]:
     return row("trunkPlacements", suitcase_id, number=number, x=0.25, y=1, place="car")
 
 
+@pytest.fixture
+def _before_departure(freezer: FrozenDateTimeFactory) -> None:
+    """No reminder is due yet."""
+    freezer.move_to("2026-07-01T08:00:00Z")
+
+
+# First, so that the access token has this date too.
+@pytest.mark.usefixtures("_before_departure")
 async def test_content(
-    hass: HomeAssistant, entry: MockConfigEntry, hass_client: ClientSessionGenerator
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_client: ClientSessionGenerator,
 ) -> None:
     """Everything that is still there is written, as the app reads it."""
     hass.config.language = "pt-BR"
@@ -142,6 +153,15 @@ async def test_content(
         "departure": "2026-07-05T08:00",
         "reminders": [
             {
+                "id": DEFAULT_REMINDER,
+                "label": "",
+                "scheduledAt": None,
+                "minutesBeforeDeparture": 30,
+                "isDone": False,
+                "isPersonal": False,
+                "itemIds": [],
+            },
+            {
                 "id": REMINDER,
                 "label": "",
                 "scheduledAt": None,
@@ -149,7 +169,7 @@ async def test_content(
                 "isDone": False,
                 "isPersonal": False,
                 "itemIds": [SHIRT],
-            }
+            },
         ],
         "photos": [],
     }
