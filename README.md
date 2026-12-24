@@ -26,10 +26,10 @@ Après une mise à jour, redémarrez Home Assistant.
 
 ## Reprendre les listes de l'application Android
 
-1. Dans l'application (version 1.4.0 ou plus récente) : **Réglages → Exporter les listes**. Choisissez où enregistrer le fichier.
+1. Dans l'application (version 1.4.0 ou plus récente) : **Réglages → Exporter toutes les données**. Choisissez où enregistrer le fichier.
 2. Dans la page « Valises » de Home Assistant, sur le même téléphone : **Réglages → Reprendre les listes du téléphone**, puis choisissez ce fichier. Un aperçu s'affiche avant toute écriture.
 
-Valises, affaires, personnes, rangement et numéros du coffre sont repris ; ni la photo, ni les rappels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. L'inverse, de Home Assistant vers l'application, n'existe pas.
+Valises, affaires, personnes, rangement et numéros sont repris ; pas encore les photos, le départ et les rappels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. Si vous reprenez plus tard un nouvel export, il remplace ce que vous aviez changé dans Home Assistant avant sa création. L'inverse, de Home Assistant vers l'application, n'existe pas.
 
 ## Bon à savoir
 
