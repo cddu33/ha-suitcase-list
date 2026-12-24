@@ -1,0 +1,51 @@
+"""The "Valises" entry of the menu, and the files of its page."""
+
+import json
+from pathlib import Path
+
+from homeassistant.components import frontend, panel_custom
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.core import HomeAssistant, callback
+
+from .const import PANEL_ELEMENT, PANEL_URL, STATIC_URL
+
+FRONTEND = Path(__file__).parent / "frontend"
+
+
+def _read_build() -> str:
+    build = json.loads((FRONTEND / "build.json").read_text(encoding="utf-8"))
+    return str(build["id"])
+
+
+async def async_serve_files(hass: HomeAssistant) -> str:
+    """Serve the page, and return its address.
+
+    Browsers keep these files for a month: each build has its own address.
+    """
+    build = await hass.async_add_executor_job(_read_build)
+    url = f"{STATIC_URL}/{build}"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(url, str(FRONTEND), cache_headers=True)]
+    )
+    return url
+
+
+async def async_add_panel(hass: HomeAssistant, url: str) -> None:
+    """Add the entry to the menu, for every user."""
+    await panel_custom.async_register_panel(
+        hass,
+        frontend_url_path=PANEL_URL,
+        webcomponent_name=PANEL_ELEMENT,
+        sidebar_title="Valises",
+        sidebar_icon="mdi:bag-suitcase",
+        module_url=f"{url}/panel.js",
+        config={"app_url": f"{url}/app/index.html"},
+        # The page of the app goes to the edges of the screen.
+        embed_iframe=False,
+    )
+
+
+@callback
+def async_remove_panel(hass: HomeAssistant) -> None:
+    """Remove the entry from the menu."""
+    frontend.async_remove_panel(hass, PANEL_URL)

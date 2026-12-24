@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valises",
+        "description": "Adds a \"Valises\" page to the menu, for every user of this Home Assistant. The lists stay on this server."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured. Only a single configuration possible."
+    }
+  }
+}

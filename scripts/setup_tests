@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Installs what the tests need in the current Python environment.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+install=(python -m pip install --quiet)
+command -v uv >/dev/null && install=(uv pip install --quiet)
+"${install[@]}" -r requirements_test.txt
+
+# Home Assistant installs the requirements of its integrations when it starts
+# them; the test kit imports or starts some of them without doing so.
+python - <<'PY' >/tmp/valise_tracker_requirements.txt
+import json
+from importlib.resources import files
+
+seen, todo = set(), ["bluetooth", "conversation", "frontend", "http", "tts"]
+while todo:
+    name = todo.pop()
+    if name in seen:
+        continue
+    seen.add(name)
+    manifest = json.loads(
+        (files("homeassistant.components") / name / "manifest.json").read_text()
+    )
+    print(*manifest.get("requirements", []), sep="\n")
+    todo += manifest.get("dependencies", [])
+PY
+"${install[@]}" -r /tmp/valise_tracker_requirements.txt

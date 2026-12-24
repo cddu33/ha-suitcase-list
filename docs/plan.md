@@ -1,8 +1,8 @@
 # Plan : intégration « Valises » pour Home Assistant
 
-- **Statut** : proposition, à valider avant d'écrire le code
+- **Statut** : validé ; étape 1 écrite, à essayer sur de vrais téléphones
 - **Date** : 24/12/2026
-- **Vérifié avec** : Home Assistant 2026.12.3, Flutter 3.50.4, valise-tracker 1.1.0 (branche `dev`)
+- **Vérifié avec** : Home Assistant 2026.12.3, Flutter 3.50.4, valise-tracker 1.3.0 (branche `dev`)
 
 ## But
 
@@ -50,7 +50,7 @@ Essai jetable du 24/12/2026, avec de fausses données, dans Chromium au format t
 | Onglets Valises, Affaires, Personnes et Coffre, dans une iframe | S'affichent correctement, navigation comprise |
 | Poids | Environ 7 Mo de code et 5,5 Mo de moteur graphique ; 1,7 et 2,1 Mo une fois compressés |
 
-**Pas encore essayé** : la base SQLite dans la page, la saisie au clavier, l'ajout d'une photo, un vrai HA et l'app Compagnon sur un téléphone. C'est l'objet de l'étape 1.
+Ces points ont ensuite été repris avec le vrai code, voir l'étape 1.
 
 ## Dépôts
 
@@ -91,12 +91,14 @@ hacs.json
 
 | Commande | Rôle |
 |---|---|
-| `valise_tracker/info` | Versions de l'intégration et du protocole, heure du serveur |
-| `valise_tracker/fetch` | Lignes changées depuis un numéro de révision |
-| `valise_tracker/push` | Écrire un lot, tout ou rien ; renvoie les lignes refusées car plus anciennes |
+| `valise_tracker/info` | Versions de l'intégration et du protocole, identité des données, heure du serveur, compteurs de changements |
+| `valise_tracker/fetch` | Lignes reçues depuis une date du serveur, toujours croissante |
+| `valise_tracker/push` | Écrire un lot, tout ou rien ; renvoie la version gardée quand elle est plus récente |
 | `valise_tracker/subscribe` | Être prévenu à chaque changement |
 
-Le serveur valide chaque ligne (champs, longueurs, quantités). La création d'espace, l'invitation et le retrait d'un membre n'ont plus de sens dans HA : `SyncTransport` devra être séparé en deux, « lignes et images » d'un côté, « espace et membres » de l'autre.
+Le serveur valide chaque ligne (champs, longueurs, quantités). La création d'espace, l'invitation et le retrait d'un membre n'ont plus de sens dans HA : `HaTransport` les refuse.
+
+**Copie dans la page.** La base du navigateur est une copie, propre à chaque utilisateur, où les changements attendent leur envoi. Elle est relue en entier à chaque ouverture et à chaque démarrage de HA, qui a pu être restauré.
 
 **Connexion.** Le panneau, servi par HA, reçoit la connexion déjà ouverte et la prête à l'iframe de même origine. La page ne voit ni mot de passe ni jeton durable. Tout utilisateur connecté à HA voit et modifie les valises ; une option pourra réserver le panneau aux administrateurs.
 
@@ -114,6 +116,19 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 - `main_ha.dart`, base SQLite dans la page, `HaTransport` pour les valises, affaires, personnes et rangement.
 - **Validé si**, sur deux téléphones avec Compagnon : une case cochée sur l'un apparaît sur l'autre en moins de 2 secondes ; le clavier, le retour Android et le défilement se comportent bien ; la page s'ouvre en moins de 5 secondes après la première fois ; un changement fait juste avant de fermer la page n'est pas perdu.
 - **Sinon** : réécrire la page en web classique. Le côté Python reste valable.
+
+**Résultats du 24/12/2026**, avec un vrai HA 2026.12.3 et deux navigateurs Chromium au format téléphone, sur la même machine :
+
+| Critère | Résultat |
+|---|---|
+| Une case cochée apparaît sur l'autre | En 0,8 à 1,4 s |
+| Ouverture de la page | 2,5 à 5 s |
+| Changement, puis page fermée | Gardé si elle se ferme 60 ms après l'appui ou plus tard ; perdu si c'est au même instant |
+| HA arrêté pendant un changement | Signalé, puis envoyé au retour |
+| Bouton retour, saisie de texte, menu de HA | Fonctionnent |
+| Accès en `http://`, navigateur sans `SharedWorker` | Fonctionnent |
+
+**Reste à faire sur les téléphones** : Compagnon, clavier Android, défilement, barres du système, vitesse réelle.
 
 ### 2. Usage complet des listes
 
@@ -152,8 +167,8 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 | Page et intégration de versions différentes | Numéro de protocole contrôlé à l'ouverture |
 | Mise à jour de HA qui casse l'intégration | Tests automatiques sur la version actuelle et la bêta |
 
-## À régler avant l'étape 1
+## Réglé avant l'étape 1
 
-1. **Pousser le travail local de valise-tracker.** L'« essai 7 » (affaires sans valise, effacement) et ce qui le précède ne sont pas sur GitHub, où `dev` s'arrête à la version 1.1.0. Le format des lignes doit partir de la dernière version.
-2. **Accepter que la page compilée soit publique**, ou rendre ce dépôt privé et installer par copie.
-3. **Vérifier l'accès à HA en 4G** avec Compagnon. Cela ne bloque pas l'essai, mais décide de l'intérêt de l'étape 6.
+- L'« essai 7 » de valise-tracker est sur GitHub : le format des lignes part de la version 1.3.0.
+- La page compilée peut être publique.
+- Compagnon accède à HA en 4G : l'étape 6 n'est pas urgente.

@@ -1,0 +1,3 @@
+# Brings the version of Home Assistant that it was made for.
+pytest-homeassistant-custom-component==0.13.375
+ruff

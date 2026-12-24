@@ -1,0 +1,153 @@
+"""The rows shared by all the pages, kept by Home Assistant."""
+
+import asyncio
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, TypedDict
+from uuid import uuid4
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN
+from .schema import COLLECTIONS, InvalidRowError, Row, check_row, version_of
+
+STORAGE_VERSION = 1
+
+# Beyond this advance, a date comes from a wrong clock, and nobody could replace
+# the row. The app corrects its dates after 5 minutes.
+MAX_ADVANCE_MS = 10 * 60 * 1000
+
+# Far above any family, but low enough to protect the server.
+MAX_ROWS = 20_000
+
+
+class StoredRow(TypedDict):
+    """A row, and when it was received."""
+
+    at: int
+    data: Row
+
+
+class StoredData(TypedDict):
+    """Content of the file."""
+
+    space_id: str
+    clock: int
+    changes: dict[str, int]
+    rows: dict[str, dict[str, StoredRow]]
+
+
+@dataclass(frozen=True, slots=True)
+class Record:
+    """A row sent by a page."""
+
+    collection: str
+    id: str
+    data: Row
+
+
+class ValiseStore:
+    """Compares the versions, and tells the pages what changed."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Prepare the file; nothing is read before async_load."""
+        self._store: Store[StoredData] = Store(
+            hass, STORAGE_VERSION, DOMAIN, private=True, atomic_writes=True
+        )
+        self._data: StoredData = {
+            "space_id": str(uuid4()),
+            "clock": 0,
+            "changes": {},
+            "rows": {},
+        }
+        self._listeners: set[Callable[[], None]] = set()
+        self._lock = asyncio.Lock()
+        # Another one after each start: the file may have been restored from a
+        # backup, and the pages must then forget what they know.
+        self.instance_id = str(uuid4())
+
+    async def async_load(self) -> None:
+        """Read the file, or create it."""
+        if (data := await self._store.async_load()) is None:
+            await self._store.async_save(self._data)
+        else:
+            self._data = data
+
+    @callback
+    def info(self) -> dict[str, Any]:
+        """Return what a page needs to know whether anything changed."""
+        return {
+            "space_id": self._data["space_id"],
+            "instance_id": self.instance_id,
+            "server_time": time.time_ns() // 1000,
+            "changes": dict(self._data["changes"]),
+        }
+
+    @callback
+    def fetch(self, collection: str, after: int | None = None) -> dict[str, Any]:
+        """Return the rows received after a date, in microseconds."""
+        found = [
+            (row_id, row)
+            for row_id, row in self._data["rows"].get(collection, {}).items()
+            if after is None or row["at"] > after
+        ]
+        return {
+            "rows": {row_id: row["data"] for row_id, row in found},
+            "latest": max((row["at"] for _, row in found), default=None),
+        }
+
+    async def async_push(self, records: list[Record]) -> list[Row | None]:
+        """Write the records that are newer than the known rows, all or none.
+
+        Return, in the same order, the version kept instead of each record, or
+        None if it was written. Raise InvalidRowError if one cannot be accepted.
+        """
+        async with self._lock:
+            latest = time.time() * 1000 + MAX_ADVANCE_MS
+            for record in records:
+                check_row(record.collection, record.id, record.data)
+                if record.data["updatedAt"] > latest:
+                    raise InvalidRowError(f"{record.collection}: date in the future")
+            rows = self._data["rows"]
+            new = {
+                (r.collection, r.id)
+                for r in records
+                if r.id not in rows.get(r.collection, {})
+            }
+            if len(new) + sum(map(len, rows.values())) > MAX_ROWS:
+                raise InvalidRowError("too many rows")
+
+            kept: list[Row | None] = []
+            touched: set[str] = set()
+            # Always increasing, even if the clock of the server goes back.
+            at = max(time.time_ns() // 1000, self._data["clock"] + 1)
+            for record in records:
+                collection = rows.setdefault(record.collection, {})
+                known = collection.get(record.id)
+                if known and version_of(known["data"]) >= version_of(record.data):
+                    kept.append(known["data"])
+                    continue
+                collection[record.id] = {"at": at, "data": record.data}
+                touched.add(record.collection)
+                kept.append(None)
+            if touched:
+                self._data["clock"] = at
+                changes = self._data["changes"]
+                for name in touched:
+                    changes[name] = changes.get(name, 0) + 1
+                # Before the answer: the page then forgets its own copy.
+                await self._store.async_save(self._data)
+                for listener in list(self._listeners):
+                    listener()
+            return kept
+
+    @callback
+    def async_listen(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call the listener after each change, until the result is called."""
+        self._listeners.add(listener)
+        return lambda: self._listeners.discard(listener)
+
+
+__all__ = ["COLLECTIONS", "Record", "ValiseStore"]

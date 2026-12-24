@@ -1,0 +1,120 @@
+// Panel of Home Assistant that shows the app in an iframe.
+//
+// The app has no access of its own: it asks this element, which uses the
+// connection that Home Assistant already opened for the current user. The app
+// finds it through `window.frameElement.valiseHost`.
+
+// Page to open again: Home Assistant removes a panel left in the background.
+let lastLocation = "";
+
+class ValiseTrackerPanel extends HTMLElement {
+  set hass(hass) {
+    this._hass = hass;
+    this._show();
+  }
+
+  set panel(panel) {
+    this._panel = panel;
+    this._show();
+  }
+
+  set narrow(narrow) {
+    if (this._narrow === narrow) return;
+    this._narrow = narrow;
+    this._layOut();
+    this._narrowChanged?.(this._hasMenuButton());
+  }
+
+  connectedCallback() {
+    this._layOut();
+    this._show();
+  }
+
+  disconnectedCallback() {
+    this._frame?.remove();
+    this._frame = undefined;
+    this._narrowChanged = undefined;
+  }
+
+  // Home Assistant gives no height to a panel, and tells it which edges are
+  // under the bars of the phone. On a wide screen, the menu is on the left.
+  _layOut() {
+    const inset = (side) => `var(--safe-area-inset-${side}, 0px)`;
+    this.style.cssText = `display:block;box-sizing:border-box;height:100vh;
+      padding:${inset("top")} ${inset("right")} ${inset("bottom")}
+        ${this._narrow ? inset("left") : "0px"};
+      background:var(--app-header-background-color)`;
+  }
+
+  // Otherwise the menu is already on the screen.
+  _hasMenuButton() {
+    return Boolean(this._narrow) || this._hass.dockedSidebar === "always_hidden";
+  }
+
+  _show() {
+    if (this._frame || !this.isConnected || !this._hass || !this._panel) return;
+    const frame = document.createElement("iframe");
+    frame.title = "Valises";
+    frame.allow = "clipboard-read; clipboard-write";
+    frame.style.cssText = "display:block;width:100%;height:100%;border:0";
+    frame.valiseHost = this._host();
+    frame.src = this._panel.config.app_url + lastLocation;
+    this._frame = frame;
+    this.replaceChildren(frame);
+  }
+
+  _host() {
+    const connection = this._hass.connection;
+    return {
+      userId: this._hass.user.id,
+      language: this._hass.language,
+
+      isConnected: () => connection.connected,
+
+      // Always answers: {"result": …} or {"error": "code"}.
+      call: async (message) => {
+        try {
+          const result = await connection.sendMessagePromise(
+            JSON.parse(message)
+          );
+          return JSON.stringify({ result });
+        } catch (error) {
+          return JSON.stringify({ error: String(error?.code ?? "unknown") });
+        }
+      },
+
+      // Calls `onState` now and after each change. The app subscribes again by
+      // itself after an interruption.
+      subscribe: async (onState) => {
+        const stop = await connection.subscribeMessage(
+          (state) => onState(JSON.stringify(state)),
+          { type: "valise_tracker/subscribe" },
+          { resubscribe: false }
+        );
+        // Fails if the connection is lost: there is nothing left to stop.
+        return () => void Promise.resolve(stop()).catch(() => {});
+      },
+
+      onConnection: (listener) => {
+        connection.addEventListener("ready", () => listener(true));
+        connection.addEventListener("disconnected", () => listener(false));
+      },
+
+      hasMenuButton: () => this._hasMenuButton(),
+      onMenuButton: (listener) => {
+        this._narrowChanged = listener;
+      },
+      toggleMenu: () =>
+        this.dispatchEvent(
+          new CustomEvent("hass-toggle-menu", { bubbles: true, composed: true })
+        ),
+
+      rememberLocation: (path) => {
+        lastLocation = `#${path}`;
+      },
+    };
+  }
+}
+
+customElements.get("valise-tracker-panel") ??
+  customElements.define("valise-tracker-panel", ValiseTrackerPanel);

@@ -1,0 +1,13 @@
+{
+  "domain": "valise_tracker",
+  "name": "Valises",
+  "codeowners": ["@cddu33"],
+  "config_flow": true,
+  "dependencies": ["http", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/cddu33/ha-valise-tracker",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/cddu33/ha-valise-tracker/issues",
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
