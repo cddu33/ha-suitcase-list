@@ -1,0 +1,159 @@
+"""All the lists in one file, that this page can read again.
+
+Same format as the export of the Android app: `valise-tracker-export`, version 1.
+"""
+
+from http import HTTPStatus
+from typing import Any, Final
+
+from aiohttp import web
+from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import Unauthorized
+from homeassistant.helpers.json import json_bytes
+from homeassistant.util import dt as dt_util
+
+from .const import DOMAIN
+from .schema import Row
+from .store import ValiseStore
+
+FORMAT: Final = "valise-tracker-export"
+VERSION: Final = 1
+
+# Of the names of the catalog in the app.
+LANGUAGES: Final = ("fr", "en", "de", "es", "it", "nl", "pl", "pt")
+
+
+def _active(store: ValiseStore, collection: str) -> dict[str, Row]:
+    rows: dict[str, Row] = store.fetch(collection)["rows"]
+    return {key: row for key, row in rows.items() if row["deletedAt"] is None}
+
+
+@callback
+def build_export(store: ValiseStore, language: str) -> dict[str, Any]:
+    """Return the content of the file, without the deleted rows.
+
+    A row can refer to another one that was deleted: this never leaves.
+    """
+    persons = _active(store, "persons")
+    stored = _active(store, "suitcases")
+    items = _active(store, "items")
+    links = {
+        tuple(key.split("_")): row
+        for key, row in _active(store, "itemSuitcases").items()
+    }
+    departure = _active(store, "departures").get("departure")
+    reminder_items = [key.split("_") for key in _active(store, "reminderItems")]
+    # An item that goes in no suitcase, such as a stroller, has a suitcase with
+    # its own identifier, which only means something in the app.
+    loose = stored.keys() & items.keys()
+    suitcases = {key: row for key, row in stored.items() if key not in loose}
+    short_language = language.partition("-")[0]
+    return {
+        "format": FORMAT,
+        "version": VERSION,
+        "exportedAt": dt_util.utcnow()
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z"),
+        "language": short_language if short_language in LANGUAGES else "en",
+        "persons": [
+            {"id": key, "name": row["name"], "color": row["colorKey"]}
+            for key, row in persons.items()
+        ],
+        "suitcases": [
+            {"id": key, "name": row["name"], "location": row["location"]}
+            for key, row in suitcases.items()
+        ],
+        "items": [
+            {
+                "id": key,
+                "name": row["name"],
+                "nameIsCustom": row["nameIsCustom"],
+                "catalogKey": row["catalogKey"],
+                "category": row["categoryKey"],
+                "ownerId": _known(row["ownerId"], persons),
+                "plannedQuantity": row["plannedQuantity"],
+                "plannedSuitcaseId": None
+                if key in loose
+                else _known(row["plannedSuitcaseId"], suitcases),
+                "isLoose": key in loose,
+                "loadedQuantity": links[key, key]["quantity"]
+                if key in loose and (key, key) in links
+                else 0,
+            }
+            for key, row in items.items()
+        ],
+        "packed": [
+            {"itemId": item, "suitcaseId": suitcase, "quantity": row["quantity"]}
+            for (item, suitcase), row in links.items()
+            if item in items and suitcase in suitcases
+        ],
+        "placements": [
+            {
+                "suitcaseId": _known(key, suitcases),
+                "itemId": _known(key, loose),
+                "place": row["place"],
+                "number": row["number"],
+                "x": row["x"],
+                "y": row["y"],
+            }
+            for key, row in _active(store, "trunkPlacements").items()
+            if key in stored
+        ],
+        "departure": departure["leavesAt"] if departure else None,
+        "reminders": [
+            {
+                "id": key,
+                "label": row["label"],
+                "scheduledAt": row["scheduledAt"],
+                "minutesBeforeDeparture": row["minutesBeforeDeparture"],
+                "isDone": row["isDone"],
+                "isPersonal": False,
+                "itemIds": [
+                    item
+                    for reminder, item in reminder_items
+                    if reminder == key and item in items
+                ],
+            }
+            for key, row in _active(store, "reminders").items()
+        ],
+        "photos": [],
+    }
+
+
+def _known(key: str | None, rows: dict[str, Row] | set[str]) -> str | None:
+    return key if key in rows else None
+
+
+class ExportView(HomeAssistantView):
+    """Download of the file. The page asks for a signed address."""
+
+    url = "/api/valise_tracker/export"
+    name = "api:valise_tracker:export"
+
+    async def get(self, request: web.Request) -> web.Response:
+        """Give the file."""
+        hass = request.app[KEY_HASS]
+        entries = hass.config_entries.async_loaded_entries(DOMAIN)
+        if not entries:
+            return self.json_message(
+                "Valises is not loaded", HTTPStatus.SERVICE_UNAVAILABLE
+            )
+        entry = entries[0]
+        if entry.options.get("admin_only") and not request[KEY_HASS_USER].is_admin:
+            raise Unauthorized
+        name = f"valise-tracker-{dt_util.now().date().isoformat()}.json"
+        return web.Response(
+            body=json_bytes(build_export(entry.runtime_data, hass.config.language)),
+            content_type="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="{name}"',
+                "Cache-Control": "no-store",
+            },
+        )
+
+
+@callback
+def async_register(hass: HomeAssistant) -> None:
+    """Serve the file."""
+    hass.http.register_view(ExportView())

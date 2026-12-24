@@ -6,7 +6,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
-from . import websocket_api
+from . import export, websocket_api
 from .const import DOMAIN
 from .panel import async_add_panel, async_remove_panel, async_serve_files
 from .store import ValiseStore
@@ -21,6 +21,7 @@ type ValiseConfigEntry = ConfigEntry[ValiseStore]
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register what Home Assistant cannot unregister: only once."""
     websocket_api.async_register(hass)
+    export.async_register(hass)
     hass.data[DATA_URL] = await async_serve_files(hass)
     return True
 
