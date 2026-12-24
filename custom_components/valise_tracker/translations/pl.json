@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valises",
+        "description": "Dodaje do menu stronę „Valises” dla wszystkich użytkowników tego Home Assistant. Listy pozostają na tym serwerze."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Już skonfigurowano. Możliwa jest tylko jedna konfiguracja."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje Valises",
+        "data": {
+          "notify_devices": "Telefony otrzymujące przypomnienia",
+          "sidebar_title": "Nazwa w menu",
+          "manage_access": "Zarządzaj uprawnieniami użytkowników",
+          "editors": "Mogą zmieniać",
+          "viewers": "Mogą tylko przeglądać"
+        },
+        "data_description": {
+          "notify_devices": "Telefony z aplikacją Home Assistant, które otrzymują przypomnienia. Pozostaw puste, aby wybrać wszystkie.",
+          "manage_access": "Wyłączone: wszyscy użytkownicy widzą i zmieniają listy. Włączone: dostęp mają tylko administratorzy i osoby wybrane poniżej. Czujniki pozostają widoczne dla wszystkich użytkowników Home Assistant.",
+          "editors": "Bez wpływu, jeśli uprawnienia nie są zarządzane. Administratorzy zawsze mogą wszystko.",
+          "viewers": "Widzą listy i otrzymują przypomnienia, ale nie mogą ich zmieniać."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Do spakowania",
+        "unit_of_measurement": "szt."
+      },
+      "progress": {
+        "name": "Postęp"
+      },
+      "departure": {
+        "name": "Wyjazd"
+      }
+    }
+  },
+  "common": {
+    "reminder_take": "Zabrać: {items}",
+    "reminder_unnamed": "Przypomnienie o usuniętej rzeczy",
+    "reminder_and_others": "{items} i jeszcze {count}",
+    "reminder_to_pack": "Do spakowania: {items}",
+    "reminder_packed": "Wszystko spakowane.",
+    "reminder_title": "Przypomnienie z Valises",
+    "reminder_done": "Zrobione",
+    "reminder_snooze": "Za 15 min",
+    "reminder_channel": "Przypomnienia z Valises"
+  }
+}

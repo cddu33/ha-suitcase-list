@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valises",
+        "description": "Adiciona uma página «Valises» ao menu, para todos os utilizadores deste Home Assistant. As listas ficam neste servidor."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Já configurado. Só é possível uma configuração."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções de Valises",
+        "data": {
+          "notify_devices": "Telemóveis a avisar",
+          "sidebar_title": "Nome no menu",
+          "manage_access": "Gerir as permissões de cada utilizador",
+          "editors": "Podem alterar",
+          "viewers": "Só podem consultar"
+        },
+        "data_description": {
+          "notify_devices": "Telemóveis com a aplicação Home Assistant que recebem os lembretes. Deixe vazio para escolher todos.",
+          "manage_access": "Desativado: todos os utilizadores veem e alteram as listas. Ativado: só os administradores e as pessoas escolhidas abaixo têm acesso. Os sensores continuam visíveis para todos os utilizadores do Home Assistant.",
+          "editors": "Sem efeito se as permissões não forem geridas. Os administradores podem sempre fazer tudo.",
+          "viewers": "Veem as listas e recebem os lembretes, mas não as podem alterar."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Por arrumar",
+        "unit_of_measurement": "peças"
+      },
+      "progress": {
+        "name": "Progresso"
+      },
+      "departure": {
+        "name": "Partida"
+      }
+    }
+  },
+  "common": {
+    "reminder_take": "Levar: {items}",
+    "reminder_unnamed": "Lembrete de um objeto eliminado",
+    "reminder_and_others": "{items} e mais {count}",
+    "reminder_to_pack": "Por arrumar: {items}",
+    "reminder_packed": "Está tudo arrumado.",
+    "reminder_title": "Lembrete de Valises",
+    "reminder_done": "Feito",
+    "reminder_snooze": "Daqui a 15 min",
+    "reminder_channel": "Lembretes de Valises"
+  }
+}

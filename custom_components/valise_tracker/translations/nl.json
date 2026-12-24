@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valises",
+        "description": "Voegt een pagina “Valises” toe aan het menu, voor alle gebruikers van deze Home Assistant. De lijsten blijven op deze server."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Al geconfigureerd. Er is maar één configuratie mogelijk."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opties van Valises",
+        "data": {
+          "notify_devices": "Telefoons voor de herinneringen",
+          "sidebar_title": "Naam in het menu",
+          "manage_access": "Rechten per gebruiker beheren",
+          "editors": "Mogen wijzigen",
+          "viewers": "Mogen alleen bekijken"
+        },
+        "data_description": {
+          "notify_devices": "Telefoons met de Home Assistant-app die de herinneringen ontvangen. Laat leeg om ze allemaal te kiezen.",
+          "manage_access": "Uit: alle gebruikers zien en wijzigen de lijsten. Aan: alleen de beheerders en de hieronder gekozen personen hebben toegang. De sensoren blijven zichtbaar voor alle gebruikers van Home Assistant.",
+          "editors": "Geen effect als de rechten niet worden beheerd. Beheerders mogen altijd alles.",
+          "viewers": "Ze zien de lijsten en ontvangen de herinneringen, maar kunnen niets wijzigen."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Nog in te pakken",
+        "unit_of_measurement": "stuks"
+      },
+      "progress": {
+        "name": "Voortgang"
+      },
+      "departure": {
+        "name": "Vertrek"
+      }
+    }
+  },
+  "common": {
+    "reminder_take": "Meenemen: {items}",
+    "reminder_unnamed": "Herinnering aan een verwijderd item",
+    "reminder_and_others": "{items} en nog {count}",
+    "reminder_to_pack": "Nog in te pakken: {items}",
+    "reminder_packed": "Alles is ingepakt.",
+    "reminder_title": "Herinnering van Valises",
+    "reminder_done": "Gedaan",
+    "reminder_snooze": "Over 15 min",
+    "reminder_channel": "Herinneringen van Valises"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valises",
+        "description": "Fügt dem Menü eine Seite „Valises“ hinzu, für alle Benutzer dieses Home Assistant. Die Listen bleiben auf diesem Server."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Bereits konfiguriert. Nur eine einzige Konfiguration ist möglich."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen von Valises",
+        "data": {
+          "notify_devices": "Handys für die Erinnerungen",
+          "sidebar_title": "Name im Menü",
+          "manage_access": "Rechte für jeden Benutzer verwalten",
+          "editors": "Dürfen ändern",
+          "viewers": "Dürfen nur ansehen"
+        },
+        "data_description": {
+          "notify_devices": "Handys mit der Home-Assistant-App, die die Erinnerungen erhalten. Leer lassen, um alle zu wählen.",
+          "manage_access": "Aus: Alle Benutzer sehen und ändern die Listen. Ein: Nur Administratoren und die unten gewählten Personen haben Zugriff. Die Sensoren bleiben für alle Benutzer von Home Assistant sichtbar.",
+          "editors": "Ohne Wirkung, wenn die Rechte nicht verwaltet werden. Administratoren dürfen immer alles.",
+          "viewers": "Sie sehen die Listen und erhalten die Erinnerungen, können aber nichts ändern."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Noch einzupacken",
+        "unit_of_measurement": "Teile"
+      },
+      "progress": {
+        "name": "Fortschritt"
+      },
+      "departure": {
+        "name": "Abfahrt"
+      }
+    }
+  },
+  "common": {
+    "reminder_take": "Mitnehmen: {items}",
+    "reminder_unnamed": "Erinnerung an einen gelöschten Gegenstand",
+    "reminder_and_others": "{items} und noch {count}",
+    "reminder_to_pack": "Noch einzupacken: {items}",
+    "reminder_packed": "Alles ist eingepackt.",
+    "reminder_title": "Erinnerung von Valises",
+    "reminder_done": "Erledigt",
+    "reminder_snooze": "In 15 Min.",
+    "reminder_channel": "Erinnerungen von Valises"
+  }
+}
