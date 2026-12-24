@@ -9,20 +9,9 @@ from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
-from custom_components.suitcase_list.const import DOMAIN, FIRST_LIST
-from custom_components.suitcase_list.store import Record
+from custom_components.suitcase_list.const import FIRST_LIST
 
-from .common import item, row, suitcase, uid
-
-
-@pytest.fixture
-async def entry(hass: HomeAssistant) -> MockConfigEntry:
-    """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    return entry
+from .common import item, push, row, suitcase, uid
 
 
 async def configure(
@@ -37,16 +26,6 @@ async def configure(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     return dict(entry.options)
-
-
-async def push(
-    hass: HomeAssistant, entry: MockConfigEntry, *rows: dict[str, Any]
-) -> None:
-    """Write rows as a page does."""
-    await entry.runtime_data.get(FIRST_LIST).store.async_push(
-        [Record(**record) for record in rows]
-    )
-    await hass.async_block_till_done()
 
 
 def state(hass: HomeAssistant, key: str) -> str:

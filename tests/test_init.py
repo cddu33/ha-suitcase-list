@@ -20,15 +20,6 @@ from .common import DEVICE_B, item, now_ms, suitcase, uid
 
 
 @pytest.fixture
-async def entry(hass: HomeAssistant) -> MockConfigEntry:
-    """Install the integration."""
-    entry = MockConfigEntry(domain=DOMAIN, title="Suitcase List")
-    entry.add_to_hass(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    return entry
-
-
-@pytest.fixture
 async def ws(
     hass: HomeAssistant, entry: MockConfigEntry, hass_ws_client: WebSocketGenerator
 ) -> Any:

@@ -32,9 +32,7 @@ from custom_components.suitcase_list.schema import InvalidRowError
 from custom_components.suitcase_list.store import Record
 
 from .common import row, suitcase, uid
-from .test_lists import NO_ACCESS, Page, entry, pages, restrict
-
-__all__ = ["entry", "pages"]
+from .pages import NO_ACCESS, Page, restrict
 
 
 def segment(marker: int, content: bytes) -> bytes:

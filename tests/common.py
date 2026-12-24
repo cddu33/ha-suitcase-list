@@ -3,6 +3,12 @@
 import time
 from typing import Any
 
+from homeassistant.core import HomeAssistant
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.suitcase_list.const import FIRST_LIST
+from custom_components.suitcase_list.store import Record, ValiseStore
+
 DEVICE_A = "00000000-0000-4000-8000-00000000000a"
 DEVICE_B = "00000000-0000-4000-8000-00000000000b"
 
@@ -60,3 +66,18 @@ def item(**values: Any) -> dict[str, Any]:
 def now_ms() -> int:
     """Return the current date, as in the rows."""
     return int(time.time() * 1000)
+
+
+def departure(at: str, version: int = 1000) -> dict[str, Any]:
+    """Return the departure."""
+    return row("departures", "departure", version, leavesAt=at)
+
+
+async def push(
+    hass: HomeAssistant, entry: MockConfigEntry, *rows: dict[str, Any]
+) -> None:
+    """Write rows in the first list, which must keep all of them."""
+    store: ValiseStore = entry.runtime_data.get(FIRST_LIST).store
+    kept = await store.async_push([Record(**record) for record in rows])
+    assert kept == [None] * len(rows)
+    await hass.async_block_till_done()
