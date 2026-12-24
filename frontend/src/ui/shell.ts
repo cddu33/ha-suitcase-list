@@ -134,9 +134,10 @@ export class SlShell extends LitElement {
     if (old && old.path !== this.route?.path) this.main?.scrollTo(0, 0);
   }
 
-  /** Home Assistant gives no new route when only "?list=" changes. */
+  /** Home Assistant gives no new route when only the end changes: "?filter=…". */
   private onAddress = (): void => {
     this.path = location.pathname;
+    this.requestUpdate();
     if (this.lists.all && this.location.query.has("list")) this.chooseList();
   };
 
@@ -225,6 +226,7 @@ export class SlShell extends LitElement {
   }
 
   private onPop = (): void => {
+    this.requestUpdate();
     // Closing a dialog is also a step back, on the same page.
     if (location.pathname === this.path) return;
     this.path = location.pathname;

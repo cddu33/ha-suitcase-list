@@ -271,6 +271,10 @@ export const styles = css`
     align-items: center;
     min-height: 48px;
   }
+  /* Home Assistant 2026.10 only leaves room for one line. */
+  ha-switch.toggle::part(base) {
+    height: auto;
+  }
   .toggle-text {
     display: flex;
     flex: 1;

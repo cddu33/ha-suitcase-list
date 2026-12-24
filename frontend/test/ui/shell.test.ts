@@ -1,0 +1,77 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { Hass } from "../../src/data/types";
+import type { SlShell } from "../../src/ui/shell";
+import { createLists } from "./fake";
+
+// Without the elements of Home Assistant: the page must also work like this.
+
+let shell: SlShell;
+
+const hass = {
+  language: "en",
+  localize: () => "",
+  locale: { language: "en", time_format: "24", time_zone: "local" },
+  config: { time_zone: "UTC" },
+  user: { id: "a", is_admin: true },
+} as unknown as Hass;
+
+/** Everything shown, through the shadow roots. */
+function all(selector: string, root: ParentNode = shell.renderRoot): Element[] {
+  return [...root.querySelectorAll("*")].flatMap((element) => [
+    ...(element.matches(selector) ? [element] : []),
+    ...(element.shadowRoot ? all(selector, element.shadowRoot) : []),
+  ]);
+}
+const names = () => all(".rows .name").map((name) => name.textContent.trim());
+const buttonNamed = (name: string) =>
+  all("button").find((one) => one.textContent.trim() === name) as
+    HTMLButtonElement | undefined;
+
+function show(path: string): void {
+  const [page = "", query = ""] = path.split("?");
+  history.replaceState(null, "", `/x/${page}${query && `?${query}`}`);
+  shell.route = { prefix: "/x", path: `/${page}` };
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { SlShell } = await import("../../src/ui/shell");
+  shell = new SlShell();
+  shell.hass = hass;
+  shell.lists = createLists(hass);
+  show("items");
+  document.body.append(shell);
+  await vi.advanceTimersByTimeAsync(10_000);
+  await vi.waitFor(() => expect(names().length).toBeGreaterThan(0));
+});
+
+afterEach(() => {
+  shell.remove();
+  vi.useRealTimers();
+});
+
+it("filters the items, though Home Assistant gives no new route", async () => {
+  const before = names().length;
+  buttonNamed("Still to pack")!.click();
+  await vi.waitFor(() => expect(names().length).toBeLessThan(before));
+  expect(location.search).toBe("?filter=remaining");
+});
+
+it("shows each page", async () => {
+  for (const page of [
+    "suitcases",
+    "people",
+    "trunk",
+    "reminders",
+    "settings",
+  ]) {
+    show(page);
+    const tag = `sl-${page}`;
+    await vi.waitFor(() => {
+      const element = shell.renderRoot.querySelector(tag);
+      expect(element?.shadowRoot?.textContent.trim(), page).not.toBe("");
+      expect(element, page).not.toBeNull();
+    });
+  }
+});
