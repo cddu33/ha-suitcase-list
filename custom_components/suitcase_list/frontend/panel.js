@@ -83,6 +83,7 @@ var Es=Object.defineProperty;var $s=Object.getOwnPropertyDescriptor;var m=(i,n,e
       ></ha-select>`:d`<label class="field">
         <span>${n}</span>
         <select @change=${r=>t(pi(r))}>
+          ${i.options.some(r=>r.value===e)?u:d`<option value="" selected disabled hidden></option>`}
           ${i.options.map(r=>d`<option value=${r.value} ?selected=${r.value===e}>
                 ${r.label}
               </option>`)}
@@ -3085,7 +3086,9 @@ var Es=Object.defineProperty;var $s=Object.getOwnPropertyDescriptor;var m=(i,n,e
     </header>`}renderMenuButton(){return N("ha-menu-button")?d`<ha-menu-button
           .hass=${this.hass}
           .narrow=${this.narrow}
-        ></ha-menu-button>`:K({icon:"menu",label:this.hass.localize("ui.sidebar.sidebar_toggle")||"Menu",onClick:()=>this.dispatchEvent(new CustomEvent("hass-toggle-menu",{bubbles:!0,composed:!0}))})}renderTitle(){let e=this.lists.all??[],t=this.list?.info;if(!t)return this.t("appTitle");if(e.length<2&&!this.lists.canCreate)return this.nameOf(t);let r=e.map(o=>({label:this.nameOf(o),icon:o.isRestricted?"lock":"checkList",selected:o.id===t.id,onSelect:()=>{this.open(o),this.go("suitcases")}}));r.push({label:this.t("listManage"),icon:"pencil",onSelect:()=>this.go("settings/lists")});let s=this.nameOf(t);if(!N("ha-dropdown"))return d`${s}${Y({label:this.t("listChange"),items:r})}`;let a=d`<button
+        ></ha-menu-button>`:K({icon:"menu",label:this.hass.localize("ui.sidebar.sidebar_toggle")||"Menu",onClick:()=>this.dispatchEvent(new CustomEvent("hass-toggle-menu",{bubbles:!0,composed:!0}))})}renderTitle(){let e=this.lists.all??[],t=this.list?.info;if(!t)return this.t("appTitle");if(e.length<2&&!this.lists.canCreate)return this.nameOf(t);let r=e.map(o=>({label:this.nameOf(o),icon:o.isRestricted?"lock":"checkList",selected:o.id===t.id,onSelect:()=>{this.open(o),this.go("suitcases")}}));r.push({label:this.t("listManage"),icon:"pencil",onSelect:()=>this.go("settings/lists")});let s=this.nameOf(t);if(!N("ha-dropdown"))return d`<span class="title">
+        <span>${s}</span>${Y({label:this.t("listChange"),items:r})}
+      </span>`;let a=d`<button
       slot="trigger"
       type="button"
       class="title"

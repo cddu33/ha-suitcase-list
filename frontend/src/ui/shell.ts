@@ -353,7 +353,9 @@ export class SlShell extends LitElement {
     });
     const name = this.nameOf(current);
     if (!has("ha-dropdown")) {
-      return html`${name}${menu({ label: this.t("listChange"), items })}`;
+      return html`<span class="title">
+        <span>${name}</span>${menu({ label: this.t("listChange"), items })}
+      </span>`;
     }
     const trigger = html`<button
       slot="trigger"

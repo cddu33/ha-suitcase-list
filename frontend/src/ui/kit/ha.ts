@@ -215,6 +215,12 @@ export function select(options: {
     : html`<label class="field">
         <span>${label}</span>
         <select @change=${(event: Event) => onChange(valueOf(event))}>
+          ${
+            // Nothing chosen: a browser would otherwise show the first one.
+            options.options.some((one) => one.value === value)
+              ? nothing
+              : html`<option value="" selected disabled hidden></option>`
+          }
           ${options.options.map(
             (one) =>
               html`<option value=${one.value} ?selected=${one.value === value}>
