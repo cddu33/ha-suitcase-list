@@ -9,35 +9,64 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DeviceFilterSelectorConfig,
     DeviceSelector,
     DeviceSelectorConfig,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
 )
 
 from .const import (
-    CONF_ADMIN_ONLY,
+    CONF_EDITORS,
+    CONF_MANAGE_ACCESS,
     CONF_NOTIFY_DEVICES,
     CONF_SIDEBAR_TITLE,
+    CONF_VIEWERS,
     DEFAULT_SIDEBAR_TITLE,
     DOMAIN,
 )
 
-OPTIONS_SCHEMA = vol.Schema(
-    {
-        vol.Optional(CONF_NOTIFY_DEVICES, default=list): DeviceSelector(
-            DeviceSelectorConfig(
-                multiple=True,
-                filter=DeviceFilterSelectorConfig(integration="mobile_app"),
-            )
+
+async def _async_users(hass: HomeAssistant) -> list[SelectOptionDict]:
+    """Return those who can receive rights: the administrators have them all."""
+    return sorted(
+        (
+            SelectOptionDict(value=user.id, label=user.name or user.id)
+            for user in await hass.auth.async_get_users()
+            if user.is_active and not user.system_generated and not user.is_admin
         ),
-        vol.Optional(CONF_SIDEBAR_TITLE, default=DEFAULT_SIDEBAR_TITLE): TextSelector(),
-        vol.Optional(CONF_ADMIN_ONLY, default=False): BooleanSelector(),
-    }
-)
+        key=lambda option: option["label"].casefold(),
+    )
+
+
+def _schema(users: list[SelectOptionDict]) -> vol.Schema:
+    several_users = SelectSelector(
+        SelectSelectorConfig(
+            options=users, multiple=True, mode=SelectSelectorMode.DROPDOWN
+        )
+    )
+    return vol.Schema(
+        {
+            vol.Optional(CONF_NOTIFY_DEVICES, default=list): DeviceSelector(
+                DeviceSelectorConfig(
+                    multiple=True,
+                    filter=DeviceFilterSelectorConfig(integration="mobile_app"),
+                )
+            ),
+            vol.Optional(
+                CONF_SIDEBAR_TITLE, default=DEFAULT_SIDEBAR_TITLE
+            ): TextSelector(),
+            vol.Optional(CONF_MANAGE_ACCESS, default=False): BooleanSelector(),
+            vol.Optional(CONF_EDITORS, default=list): several_users,
+            vol.Optional(CONF_VIEWERS, default=list): several_users,
+        }
+    )
 
 
 class ValiseConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -72,9 +101,13 @@ class ValiseOptionsFlow(OptionsFlow):
             return self.async_create_entry(
                 data={**user_input, CONF_SIDEBAR_TITLE: title or DEFAULT_SIDEBAR_TITLE}
             )
+        users = await _async_users(self.hass)
+        known = {user["value"] for user in users}
+        options = dict(self.config_entry.options)
+        for key in (CONF_EDITORS, CONF_VIEWERS):
+            # The form refuses the users that no longer exist.
+            options[key] = [user for user in options.get(key, ()) if user in known]
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(
-                OPTIONS_SCHEMA, self.config_entry.options
-            ),
+            data_schema=self.add_suggested_values_to_schema(_schema(users), options),
         )

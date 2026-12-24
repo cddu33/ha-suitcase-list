@@ -6,12 +6,13 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
+    MockUser,
     async_fire_time_changed,
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -335,6 +336,59 @@ async def test_chosen_phone(
     await push(hass, entry, reminder())
     await wait(hass, freezer, 30)
     assert phones.titles() == [("ben", "Passeports")]
+
+
+async def test_rights(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    phones: Phones,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A viewer cannot answer, and nobody else is told."""
+    anna = MockUser(name="Anna").add_to_hass(hass)
+    ben = MockUser(name="Ben").add_to_hass(hass)
+    for phone in hass.config_entries.async_entries("mobile_app"):
+        user = anna if phone.title == "anna" else ben
+        hass.config_entries.async_update_entry(
+            phone, data={**phone.data, "user_id": user.id}
+        )
+
+    def choose(**roles: list[str]) -> None:
+        hass.config_entries.async_update_entry(
+            entry, options={"manage_access": True, **roles}
+        )
+
+    async def answer_as(user_id: str | None) -> bool:
+        hass.bus.async_fire(
+            EVENT_ACTION,
+            {"action": ACTION_DONE + REMINDER},
+            context=Context(user_id=user_id),
+        )
+        await hass.async_block_till_done()
+        return entry.runtime_data.active("reminders")[REMINDER]["isDone"]
+
+    choose(viewers=[anna.id])
+    await push(hass, entry, reminder())
+    await wait(hass, freezer, 30)
+    [(phone, message)] = phones.take()
+    assert phone == "anna"
+    assert "actions" not in message["data"]
+    for user_id in (anna.id, ben.id, None):
+        assert not await answer_as(user_id)
+
+    choose(editors=[ben.id], viewers=[anna.id])
+    await push(hass, entry, reminder(2000, scheduledAt="2026-07-01T10:40"))
+    phones.take()
+    await wait(hass, freezer, 10)
+    sent = phones.take()
+    assert ["actions" in message["data"] for _, message in sent] == [False, True]
+    # Also cleared from a phone that lost its access.
+    choose(editors=[ben.id])
+    assert await answer_as(ben.id)
+    assert phones.titles() == [
+        ("anna", "clear_notification"),
+        ("ben", "clear_notification"),
+    ]
 
 
 async def test_failures(

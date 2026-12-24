@@ -15,7 +15,11 @@ STATIC_URL: Final = "/valise_tracker_static"
 # Options of the integration.
 # Phones that receive the reminders, by identifier of device. Empty: all of them.
 CONF_NOTIFY_DEVICES: Final = "notify_devices"
-CONF_ADMIN_ONLY: Final = "admin_only"
+# Whether the rights depend on the user; then the identifiers of the users who
+# change the lists, and of those who only read them.
+CONF_MANAGE_ACCESS: Final = "manage_access"
+CONF_EDITORS: Final = "editors"
+CONF_VIEWERS: Final = "viewers"
 CONF_SIDEBAR_TITLE: Final = "sidebar_title"
 
 DEFAULT_SIDEBAR_TITLE: Final = "Valises"

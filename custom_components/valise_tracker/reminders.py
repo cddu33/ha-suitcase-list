@@ -2,11 +2,11 @@
 
 import asyncio
 import logging
-from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta, tzinfo
-from typing import Any, Final, TypedDict
+from typing import Any, Final, NamedTuple, TypedDict
 from uuid import uuid4
 
+from homeassistant.auth.models import User
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
@@ -18,6 +18,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
+from .access import can_read, can_write
 from .const import CONF_NOTIFY_DEVICES, DOMAIN, PANEL_URL
 from .schema import Row
 from .store import Record, ValiseStore
@@ -65,6 +66,15 @@ class State(TypedDict):
     device_id: str
     sent: dict[str, Sent]
     snoozed: dict[str, Snoozed]
+
+
+class Phone(NamedTuple):
+    """A phone, and what its user can do with the lists."""
+
+    # Action of the domain `notify`.
+    service: str
+    can_read: bool
+    can_write: bool
 
 
 def instant_of(reminder: Row, departure: str | None, zone: tzinfo) -> datetime | None:
@@ -288,6 +298,9 @@ class ReminderSender:
         action = event.data.get("action") or event.data.get("actionName")
         if not isinstance(action, str):
             return
+        # Set by the phone that sent the answer.
+        if not can_write(self._entry, await self._async_user(event.context.user_id)):
+            return
         for prefix, answer in (
             (ACTION_DONE, self._async_set_done),
             (ACTION_SNOOZE, self._async_snooze),
@@ -333,33 +346,40 @@ class ReminderSender:
             reminder_id, row
         )
         url = f"/{PANEL_URL}"
+        data = {
+            "tag": _tag(reminder_id),
+            # Android
+            "channel": channel,
+            "clickAction": url,
+            "importance": "high",
+            "notification_icon": "mdi:bag-suitcase",
+            "priority": "high",
+            "ttl": int(MAX_DELAY.total_seconds()),
+            # iPhone
+            "url": url,
+            "push": {"interruption-level": "time-sensitive"},
+        }
+        actions = [
+            {"action": ACTION_DONE + reminder_id, "title": done},
+            {"action": ACTION_SNOOZE + reminder_id, "title": snooze},
+        ]
         return await self._async_notify(
             {
-                "title": title,
-                "message": message,
-                "data": {
-                    "tag": _tag(reminder_id),
-                    "actions": [
-                        {"action": ACTION_DONE + reminder_id, "title": done},
-                        {"action": ACTION_SNOOZE + reminder_id, "title": snooze},
-                    ],
-                    # Android
-                    "channel": channel,
-                    "clickAction": url,
-                    "importance": "high",
-                    "notification_icon": "mdi:bag-suitcase",
-                    "priority": "high",
-                    "ttl": int(MAX_DELAY.total_seconds()),
-                    # iPhone
-                    "url": url,
-                    "push": {"interruption-level": "time-sensitive"},
-                },
+                phone.service: {
+                    "title": title,
+                    "message": message,
+                    "data": {**data, "actions": actions} if phone.can_write else data,
+                }
+                for phone in await self._async_phones()
+                if phone.can_read
             }
         )
 
     async def _async_clear(self, reminder_id: str) -> None:
+        order = {"message": "clear_notification", "data": {"tag": _tag(reminder_id)}}
+        # Also those that lost their access after the reminder.
         await self._async_notify(
-            {"message": "clear_notification", "data": {"tag": _tag(reminder_id)}}
+            {phone.service: order for phone in await self._async_phones()}
         )
 
     async def _async_texts(
@@ -416,11 +436,10 @@ class ReminderSender:
                 to_pack.append(name)
         return sorted(names, key=str.casefold), sorted(to_pack, key=str.casefold)
 
-    async def _async_notify(self, data: dict[str, Any]) -> bool:
-        """Send to each phone; one that fails does not stop the others."""
-        services = list(self._services())
+    async def _async_notify(self, messages: dict[str, dict[str, Any]]) -> bool:
+        """Send to each action; one that fails does not stop the others."""
         results = await asyncio.gather(
-            *(self._async_call(service, data) for service in services)
+            *(self._async_call(service, data) for service, data in messages.items())
         )
         return any(results)
 
@@ -432,27 +451,38 @@ class ReminderSender:
             return False
         return True
 
-    def _services(self) -> Iterable[str]:
-        """Return the action that notifies each chosen phone, or every phone.
+    async def _async_user(self, user_id: str | None) -> User | None:
+        return await self._hass.auth.async_get_user(user_id) if user_id else None
 
-        The notify entities of the phones accept neither buttons nor a tag.
+    async def _async_phones(self) -> list[Phone]:
+        """Return the chosen phones, or all of them.
+
+        Their notify entities accept neither buttons nor a tag: this uses the
+        older actions.
         """
         if MOBILE_APP not in self._hass.config.components:
-            return
+            return []
         # Not loaded, nor its requirements, without any phone.
         from homeassistant.components.mobile_app.util import (  # noqa: PLC0415
             get_notify_service,
-            webhook_id_from_device_id,
         )
 
-        chosen = self._entry.options.get(CONF_NOTIFY_DEVICES) or [
-            device.id
-            for entry in self._hass.config_entries.async_loaded_entries(MOBILE_APP)
-            for device in dr.async_entries_for_config_entry(
-                dr.async_get(self._hass), entry.entry_id
-            )
-        ]
-        for device_id in chosen:
-            webhook_id = webhook_id_from_device_id(self._hass, device_id)
-            if webhook_id and (service := get_notify_service(self._hass, webhook_id)):
-                yield service
+        chosen = self._entry.options.get(CONF_NOTIFY_DEVICES)
+        devices = dr.async_get(self._hass)
+        phones = []
+        for entry in self._hass.config_entries.async_loaded_entries(MOBILE_APP):
+            if chosen and not any(
+                device.id in chosen
+                for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
+            ):
+                continue
+            if service := get_notify_service(self._hass, entry.data["webhook_id"]):
+                user = await self._async_user(entry.data.get("user_id"))
+                phones.append(
+                    Phone(
+                        service,
+                        can_read(self._entry, user),
+                        can_write(self._entry, user),
+                    )
+                )
+        return phones

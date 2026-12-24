@@ -13,7 +13,7 @@ from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
 
-from .access import can_use
+from .access import can_read
 from .const import DOMAIN
 from .schema import Row
 from .store import ValiseStore
@@ -135,7 +135,7 @@ class ExportView(HomeAssistantView):
                 "Valises is not loaded", HTTPStatus.SERVICE_UNAVAILABLE
             )
         entry = entries[0]
-        if not can_use(entry, request[KEY_HASS_USER]):
+        if not can_read(entry, request[KEY_HASS_USER]):
             raise Unauthorized
         name = f"valise-tracker-{dt_util.now().date().isoformat()}.json"
         return web.Response(

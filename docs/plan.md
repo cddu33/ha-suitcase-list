@@ -100,7 +100,7 @@ Le serveur valide chaque ligne (champs, longueurs, quantités). La création d'e
 
 **Copie dans la page.** La base du navigateur est une copie, propre à chaque utilisateur, où les changements attendent leur envoi. Elle est relue en entier à chaque ouverture et à chaque démarrage de HA, qui a pu être restauré.
 
-**Connexion.** Le panneau, servi par HA, reçoit la connexion déjà ouverte et la prête à l'iframe de même origine. La page ne voit ni mot de passe ni jeton durable. Tout utilisateur connecté à HA voit et modifie les valises ; une option pourra réserver le panneau aux administrateurs.
+**Connexion.** Le panneau, servi par HA, reçoit la connexion déjà ouverte et la prête à l'iframe de même origine. La page ne voit ni mot de passe ni jeton durable. Tout utilisateur connecté à HA voit et modifie les valises ; une option gère les droits par utilisateur : modifier, seulement lire, ou aucun accès.
 
 **Cache.** HA demande au navigateur de garder les fichiers statiques un mois. L'adresse de la page contiendra donc la version, sinon les mises à jour resteraient invisibles. Les fichiers seront aussi livrés compressés.
 
@@ -148,7 +148,7 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 ### 5. Les plus de HA
 
 - **Liste de tâches** « À ranger » ; cocher une ligne range les pièces restantes dans la valise prévue. Sans valise prévue, l'action est refusée avec une explication.
-- **Écrit** : options (téléphones à prévenir, nom dans le menu, accès réservé aux administrateurs).
+- **Écrit** : options (téléphones à prévenir, nom dans le menu, droits par utilisateur).
 - **Capteurs** (écrits) : pièces restantes, progression, date du départ.
 - **Rappels** (écrits, à essayer sur de vrais téléphones) envoyés par Compagnon, avec « Fait » et « Dans 15 min », qui agissent sans ouvrir la page.
 - Exemple d'automatisation avec les capteurs, dans le README.

@@ -17,11 +17,15 @@
         "data": {
           "notify_devices": "Phones to notify",
           "sidebar_title": "Name in the menu",
-          "admin_only": "Only for administrators"
+          "manage_access": "Manage rights for each user",
+          "editors": "Can edit",
+          "viewers": "Can only read"
         },
         "data_description": {
           "notify_devices": "Phones with the Home Assistant app that receive the reminders. Leave empty for all of them.",
-          "admin_only": "The other users no longer see the page and can no longer read or change the lists."
+          "manage_access": "Off: every user sees and changes the lists. On: only the administrators and the people chosen below have access. The sensors stay visible to every user of Home Assistant.",
+          "editors": "No effect if the rights are not managed. The administrators can always do everything.",
+          "viewers": "They see the lists and receive the reminders, but cannot change them."
         }
       }
     }

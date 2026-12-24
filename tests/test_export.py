@@ -187,14 +187,14 @@ async def test_signed_address(
     assert name.endswith(".json")
 
 
-async def test_only_administrators(
+async def test_access(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_client: ClientSessionGenerator,
     hass_admin_user: User,
 ) -> None:
-    """The option of the panel also protects the file."""
-    hass.config_entries.async_update_entry(entry, options={"admin_only": True})
+    """The rights also protect the file."""
+    hass.config_entries.async_update_entry(entry, options={"manage_access": True})
     client = await hass_client()
     assert (await client.get(URL)).status == 200
     hass_admin_user.groups = []

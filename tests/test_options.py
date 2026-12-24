@@ -6,7 +6,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.valise_tracker.const import DOMAIN
@@ -56,7 +56,13 @@ def state(hass: HomeAssistant, key: str) -> str:
 
 async def test_defaults(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """Saving without a change keeps everything as it was; a blank name too."""
-    default = {"notify_devices": [], "sidebar_title": "Valises", "admin_only": False}
+    default = {
+        "notify_devices": [],
+        "sidebar_title": "Valises",
+        "manage_access": False,
+        "editors": [],
+        "viewers": [],
+    }
     assert await configure(hass, entry) == default
     assert await configure(hass, entry, sidebar_title="  ") == default
     assert await configure(hass, entry, notify_devices=["a"]) == {
@@ -68,7 +74,7 @@ async def test_defaults(hass: HomeAssistant, entry: MockConfigEntry) -> None:
 async def test_menu(hass: HomeAssistant, entry: MockConfigEntry) -> None:
     """The menu changes at once, and comes back after a reload."""
     store = entry.runtime_data
-    await configure(hass, entry, sidebar_title="Bagages", admin_only=True)
+    await configure(hass, entry, sidebar_title="Bagages", manage_access=True)
     # The open pages listen to this one.
     assert entry.runtime_data is store
     for _ in range(2):
@@ -78,41 +84,109 @@ async def test_menu(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         assert await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def test_admin_only(
+async def test_choice_of_users(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_admin_user: MockUser,
+    hass_read_only_user: MockUser,
+) -> None:
+    """Only the users whose rights can change; a deleted one is forgotten."""
+    MockUser(name="Old", is_active=False).add_to_hass(hass)
+    MockUser(name="System", system_generated=True).add_to_hass(hass)
+    user = hass_read_only_user.id
+    hass.config_entries.async_update_entry(
+        entry,
+        options={"manage_access": True, "editors": ["deleted"], "viewers": [user]},
+    )
+    form = await hass.config_entries.options.async_init(entry.entry_id)
+    assert form["data_schema"]
+    fields = {
+        str(key): (key, field) for key, field in form["data_schema"].schema.items()
+    }
+    for name, expected in (("editors", []), ("viewers", [user])):
+        key, field = fields[name]
+        assert key.description == {"suggested_value": expected}
+        assert [option["value"] for option in field.config["options"]] == [user]
+    # The menu stays for the user.
+    await configure(hass, entry, manage_access=True, viewers=[user])
+    assert not hass.data["frontend_panels"]["valises"].require_admin
+
+
+async def ask(ws: Any, command: str, **values: Any) -> dict[str, Any]:
+    """Send a command and return the answer."""
+    await ws.send_json_auto_id({"type": f"valise_tracker/{command}", **values})
+    return await ws.receive_json()
+
+
+@pytest.mark.parametrize(
+    ("roles", "reads", "writes"),
+    [
+        ((), False, False),
+        (("viewers",), True, False),
+        (("editors",), True, True),
+        (("editors", "viewers"), True, True),
+    ],
+)
+async def test_rights(  # noqa: PLR0913, PLR0917
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
     hass_read_only_access_token: str,
+    hass_read_only_user: MockUser,
+    roles: tuple[str, ...],
+    reads: bool,
+    writes: bool,
 ) -> None:
-    """Hiding the menu is not enough: the data is refused too."""
+    """Every command follows the rights; an administrator has them all."""
     user = await hass_ws_client(hass, hass_read_only_access_token)
     admin = await hass_ws_client(hass)
-
-    async def ask(ws: Any, command: str, **values: Any) -> dict[str, Any]:
-        await ws.send_json_auto_id({"type": f"valise_tracker/{command}", **values})
-        return await ws.receive_json()
-
-    commands: list[tuple[str, dict[str, Any]]] = [
-        ("info", {}),
-        ("fetch", {"collection": "items"}),
-        ("push", {"records": [suitcase()]}),
-        ("subscribe", {}),
+    state = (await ask(user, "info"))["result"]
+    assert (state["can_read"], state["can_write"]) == (True, True)
+    chosen = {role: [hass_read_only_user.id] for role in roles}
+    await configure(hass, entry, manage_access=True, **chosen)
+    commands: list[tuple[str, dict[str, Any], bool]] = [
+        ("info", {}, reads),
+        ("fetch", {"collection": "items"}, reads),
+        ("push", {"records": [suitcase()]}, writes),
+        ("subscribe", {}, reads),
     ]
-    assert (await ask(user, "info"))["success"]
-    await configure(hass, entry, admin_only=True)
-    for command, values in commands:
+    for command, values, expected in commands:
         answer = await ask(user, command, **values)
-        assert answer["error"]["code"] == "unauthorized"
+        assert answer["success"] is expected
+        if not expected:
+            assert answer["error"]["code"] == "unauthorized"
+        elif command == "info":
+            assert answer["result"]["can_write"] is writes
         assert (await ask(admin, command, **values))["success"]
-    await configure(hass, entry, admin_only=False)
-    assert (await ask(user, "info"))["success"]
 
-    # A page that was already open hears nothing more either.
-    assert (await ask(user, "subscribe"))["success"]
-    assert (await user.receive_json())["type"] == "event"
-    await configure(hass, entry, admin_only=True)
+
+async def test_open_page(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    hass_read_only_user: MockUser,
+) -> None:
+    """An open page learns its new rights at once."""
+    page = await hass_ws_client(hass, hass_read_only_access_token)
+    await push(hass, entry, suitcase())
+    assert (await ask(page, "subscribe"))["success"]
+
+    async def event() -> tuple[bool, bool, dict[str, int]]:
+        state = (await page.receive_json())["event"]
+        assert state["space_id"]
+        return state["can_read"], state["can_write"], state["changes"]
+
+    assert await event() == (True, True, {"suitcases": 1})
+    user = [hass_read_only_user.id]
+    await configure(hass, entry, manage_access=True, viewers=user)
+    assert await event() == (True, False, {"suitcases": 1})
+    await configure(hass, entry, manage_access=True)
+    assert await event() == (False, False, {})
+    # Nothing more, until the access comes back.
     await push(hass, entry, suitcase(7))
-    assert (await ask(user, "info"))["error"]["code"] == "unauthorized"
+    await configure(hass, entry, manage_access=True, editors=user)
+    assert await event() == (True, True, {"suitcases": 2})
 
 
 async def test_progress(hass: HomeAssistant, entry: MockConfigEntry) -> None:
