@@ -1,4 +1,4 @@
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo de Valise Tracker : un coffre de voiture rempli de valises">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/custom_components/suitcase_list/brand/icon.png" width="128" alt="Logo de Suitcase List : un coffre de voiture rempli de valises">
 
 # Suitcase List pour Home Assistant
 
