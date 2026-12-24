@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valises",
+        "description": "Añade una página «Valises» al menú, para todos los usuarios de este Home Assistant. Las listas se quedan en este servidor."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Ya está configurado. Solo es posible una configuración."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de Valises",
+        "data": {
+          "notify_devices": "Teléfonos que reciben los avisos",
+          "sidebar_title": "Nombre en el menú",
+          "manage_access": "Gestionar los permisos de cada usuario",
+          "editors": "Pueden modificar",
+          "viewers": "Solo pueden consultar"
+        },
+        "data_description": {
+          "notify_devices": "Teléfonos con la aplicación Home Assistant que reciben los recordatorios. Déjalo vacío para elegirlos todos.",
+          "manage_access": "Desactivado: todos los usuarios ven y modifican las listas. Activado: solo tienen acceso los administradores y las personas elegidas abajo. Los sensores siguen siendo visibles para todos los usuarios de Home Assistant.",
+          "editors": "Sin efecto si no se gestionan los permisos. Los administradores siempre pueden hacerlo todo.",
+          "viewers": "Ven las listas y reciben los recordatorios, pero no pueden modificarlas."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Por meter",
+        "unit_of_measurement": "unidades"
+      },
+      "progress": {
+        "name": "Progreso"
+      },
+      "departure": {
+        "name": "Salida"
+      }
+    }
+  },
+  "common": {
+    "reminder_take": "Llevar: {items}",
+    "reminder_unnamed": "Recordatorio de un objeto eliminado",
+    "reminder_and_others": "{items} y {count} más",
+    "reminder_to_pack": "Por meter: {items}",
+    "reminder_packed": "Todo está metido.",
+    "reminder_title": "Recordatorio de Valises",
+    "reminder_done": "Hecho",
+    "reminder_snooze": "En 15 min",
+    "reminder_channel": "Recordatorios de Valises"
+  }
+}

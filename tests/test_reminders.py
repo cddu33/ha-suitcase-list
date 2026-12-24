@@ -170,6 +170,31 @@ async def test_rings_once(
     assert phones.take() == []
 
 
+@pytest.mark.parametrize(
+    ("language", "message", "snooze"),
+    [
+        ("pl", "Przypomnienie z Valises", "Za 15 min"),
+        ("sv", "Valises reminder", "In 15 min"),
+    ],
+)
+async def test_language(  # noqa: PLR0913, PLR0917
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    phones: Phones,
+    freezer: FrozenDateTimeFactory,
+    language: str,
+    message: str,
+    snooze: str,
+) -> None:
+    """It follows the language of the system, or is in English."""
+    await hass.config.async_update(language=language)
+    await push(hass, entry, reminder())
+    await wait(hass, freezer, 30)
+    _, sent = phones.take()[0]
+    assert sent["message"] == message
+    assert sent["data"]["actions"][1]["title"] == snooze
+
+
 @pytest.mark.parametrize(("late", "expected"), [(59, 2), (61, 0)])
 async def test_missed_while_stopped(  # noqa: PLR0913, PLR0917
     hass: HomeAssistant,

@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valises",
+        "description": "Aggiunge una pagina «Valises» al menu, per tutti gli utenti di questo Home Assistant. Le liste restano su questo server."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Già configurato. È possibile una sola configurazione."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni di Valises",
+        "data": {
+          "notify_devices": "Telefoni da avvisare",
+          "sidebar_title": "Nome nel menu",
+          "manage_access": "Gestisci i permessi di ogni utente",
+          "editors": "Possono modificare",
+          "viewers": "Possono solo consultare"
+        },
+        "data_description": {
+          "notify_devices": "Telefoni con l'app Home Assistant che ricevono i promemoria. Lascia vuoto per sceglierli tutti.",
+          "manage_access": "Disattivato: tutti gli utenti vedono e modificano le liste. Attivato: hanno accesso solo gli amministratori e le persone scelte qui sotto. I sensori restano visibili a tutti gli utenti di Home Assistant.",
+          "editors": "Nessun effetto se i permessi non sono gestiti. Gli amministratori possono sempre fare tutto.",
+          "viewers": "Vedono le liste e ricevono i promemoria, ma non possono modificarle."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "remaining": {
+        "name": "Da mettere in valigia",
+        "unit_of_measurement": "pezzi"
+      },
+      "progress": {
+        "name": "Avanzamento"
+      },
+      "departure": {
+        "name": "Partenza"
+      }
+    }
+  },
+  "common": {
+    "reminder_take": "Prendere: {items}",
+    "reminder_unnamed": "Promemoria di un oggetto eliminato",
+    "reminder_and_others": "{items} e {count} in più",
+    "reminder_to_pack": "Da mettere in valigia: {items}",
+    "reminder_packed": "Tutto è in valigia.",
+    "reminder_title": "Promemoria di Valises",
+    "reminder_done": "Fatto",
+    "reminder_snooze": "Tra 15 min",
+    "reminder_channel": "Promemoria di Valises"
+  }
+}
