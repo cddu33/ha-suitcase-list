@@ -29,6 +29,11 @@ export interface Item {
   packed: { suitcase: Suitcase; quantity: number }[]; // without deleted suitcases
   packedQuantity: number;
   remaining: number; // never below 0
+  /**
+   * Goes in the car on its own, such as a stroller. It is then also a suitcase
+   * with the same id: `pack(id, id, n)` loads it, `place(id, ...)` numbers it.
+   */
+  isLoose?: boolean;
 }
 export interface Reminder {
   id: string;
@@ -55,6 +60,8 @@ export interface Snapshot {
   placements: Placement[];
   photos: Partial<Record<Place, { id: string }>>;
   departure: string | null;
+  /** The loose items as suitcases, to place them; `suitcases` is without them. */
+  loose?: Suitcase[];
 }
 export interface ListInfo {
   id: string;
@@ -63,6 +70,11 @@ export interface ListInfo {
   canWrite: boolean;
   canManage: boolean;
 }
+/**
+ * disconnected: no answer, try later. refused: not allowed, or somebody deleted it.
+ * access_lost: this user cannot open the list any more, or it was deleted.
+ * too_many: a limit of the server is reached. invalid: a wrong value or image.
+ */
 export type ErrorCode =
   | "disconnected"
   | "refused"
@@ -94,6 +106,8 @@ export interface ItemDraft {
   ownerId: string | null;
   plannedQuantity: number;
   plannedSuitcaseId: string | null;
+  /** Missing: as it was, or false for a new item. */
+  isLoose?: boolean;
 }
 export interface ReminderDraft {
   label: string;
@@ -105,6 +119,9 @@ export interface ReminderDraft {
 /**
  * One open list. Extends EventTarget: event "change" after each new snapshot, "status" when isOnline / pending / lost changes.
  * Every write shows at once in `snapshot`, is queued, and is sent as soon as possible; the server's version wins if newer.
+ *
+ * Event "error", a CustomEvent<ListError>: the server refused changes, which were taken back.
+ * The writes throw a ListError if the value is wrong, or if nothing can be written now.
  */
 export interface OpenList extends EventTarget {
   readonly info: ListInfo;
@@ -112,7 +129,9 @@ export interface OpenList extends EventTarget {
   readonly isOnline: boolean;
   readonly pending: number;
   readonly lost: ErrorCode | null;
+  /** Ends after the first try, even without an answer; it never fails: look at `snapshot` and `lost`. */
   start(): Promise<void>;
+  /** The changes already made are still sent. The same list can start again. */
   stop(): void;
   savePerson(draft: {
     id?: string;
@@ -130,17 +149,28 @@ export interface OpenList extends EventTarget {
   deleteItem(id: string): Undo;
   /** Absolute quantity of an item in a suitcase; 0 takes it out. */
   pack(itemId: string, suitcaseId: string, quantity: number): Undo;
+  /** Returns another id than the one given if `onlyIfMissing` changed: the id says it. */
   saveReminder(draft: ReminderDraft & { id?: string }): string;
   setReminderDone(id: string, done: boolean): void;
   deleteReminder(id: string): Undo;
   setDeparture(leavesAt: string | null): void;
   place(suitcaseId: string, place: Place, x: number, y: number): void;
   unplace(suitcaseId: string): void;
+  /** Null if the server does not have it. Fails without connection. */
   photo(id: string): Promise<Blob | null>;
+  /** Reduces the image, sends it, then shows it. Fails without connection. */
   setPhoto(place: Place, image: Blob, keepPlacements: boolean): Promise<void>;
   deletePhoto(place: Place): Promise<void>;
 }
+/** Puts back what changed, except what somebody changed since. Throws like the other writes. */
 export type Undo = () => void;
+/** Who can be chosen in `setAccess`, and who is now. Administrators and the owner always have access. */
+export interface ListUsers {
+  /** `canWrite`: false if the options only let this user read, even as an editor. */
+  users: { id: string; name: string; canWrite: boolean }[];
+  editors: string[];
+  viewers: string[];
+}
 /** The lists of the user. Event "change". */
 export interface Lists extends EventTarget {
   readonly all: ListInfo[] | null;
@@ -151,7 +181,8 @@ export interface Lists extends EventTarget {
   create(name: string, isRestricted: boolean): Promise<string>;
   rename(id: string, name: string): Promise<void>;
   remove(id: string): Promise<void>;
-  users(id: string): Promise<any>;
+  /** Only for who can manage the list. */
+  users(id: string): Promise<ListUsers>;
   setAccess(
     id: string,
     isRestricted: boolean,
