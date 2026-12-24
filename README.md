@@ -152,4 +152,4 @@ python -m pytest
 ruff check . && ruff format .
 ```
 
-La page (`custom_components/suitcase_list/frontend/app`) est compilée depuis le dépôt de l'application, avec son script `tool/build_ha.sh`. Ne la modifiez pas à la main. `panel.js` et cette page se parlent directement : changez-les ensemble, et augmentez `PROTOCOL` des deux côtés si les commandes changent.
+La page (`custom_components/suitcase_list/frontend/app`) est compilée depuis le dépôt de l'application, qui n'est pas public, avec son script `tool/build_ha.sh`. Ne la modifiez pas à la main. `panel.js` et cette page se parlent directement : changez-les ensemble, et augmentez `PROTOCOL` des deux côtés si les commandes changent.
