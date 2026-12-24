@@ -240,7 +240,7 @@ export class SlItemDialog extends LitElement {
       ${
         owners.length > 0
           ? html`<p class="secondary">
-              ${t("itemAlready", { owners: owners.join(", ") })}
+              ${t("itemAlready", { owners: [...new Set(owners)].join(", ") })}
             </p>`
           : nothing
       }

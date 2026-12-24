@@ -13,7 +13,9 @@ PROTOCOL: Final = 1
 FIRST_LIST: Final = "first"
 
 PANEL_URL: Final = "suitcase-list"
-PANEL_ELEMENT: Final = "suitcase-list-panel"
+# Not "suitcase-list-panel", the name until 0.4: a browser that still has that page
+# open could not give its name to another one.
+PANEL_ELEMENT: Final = "suitcase-list-page"
 STATIC_URL: Final = "/suitcase_list_static"
 
 # Options of the integration.

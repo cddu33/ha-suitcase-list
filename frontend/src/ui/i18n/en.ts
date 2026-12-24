@@ -88,6 +88,7 @@ export const en = {
   suitcaseNothingToPack: "Nothing else to pack.",
   suitcasePlannedHere: "Planned here",
   suitcaseNotPlannedHere: "Not planned here",
+  suitcaseInTheTrunk: "See in the trunk",
   numberTrunk: "No. {number} in the trunk",
   numberRoofBox: "No. {number} in the roof box",
   numberCar: "No. {number} in the car",

@@ -4,7 +4,7 @@ import type { HaRoute } from "./ui/route";
 import { SlShell } from "./ui/shell";
 
 /** The element that Home Assistant creates for the entry of its menu. */
-class SuitcaseListNativePanel extends HTMLElement {
+class SuitcaseListPage extends HTMLElement {
   private shell = new SlShell();
   private lists?: Lists;
 
@@ -28,6 +28,6 @@ class SuitcaseListNativePanel extends HTMLElement {
   }
 }
 
-if (!customElements.get("suitcase-list-native-panel")) {
-  customElements.define("suitcase-list-native-panel", SuitcaseListNativePanel);
+if (!customElements.get("suitcase-list-page")) {
+  customElements.define("suitcase-list-page", SuitcaseListPage);
 }

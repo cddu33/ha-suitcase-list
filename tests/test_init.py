@@ -67,7 +67,12 @@ async def test_panel(
     # Without it, the page is pushed down under the bars of the phone.
     assert panel.config["_panel_custom"]["handle_safe_area"]
     client = await hass_client_no_auth()
-    response = await client.get(panel.config["_panel_custom"]["module_url"])
+    url = panel.config["_panel_custom"]["module_url"]
+    response = await client.get(url)
+    assert response.status == 200
+    # The page gives this name to its element.
+    assert panel.config["_panel_custom"]["name"] in await response.text()
+    response = await client.get(url.replace("panel.js", "catalog/articles.json"))
     assert response.status == 200
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert "suitcase-list" not in hass.data["frontend_panels"]

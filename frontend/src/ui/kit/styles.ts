@@ -265,11 +265,16 @@ export const styles = css`
   }
   .toggle {
     display: flex;
+    justify-content: flex-start;
+    /* Its width would otherwise follow its text, and the form center it. */
+    width: 100%;
     align-items: center;
     min-height: 48px;
   }
   .toggle-text {
     display: flex;
+    flex: 1;
+    text-align: start;
     flex-direction: column;
   }
   .line {

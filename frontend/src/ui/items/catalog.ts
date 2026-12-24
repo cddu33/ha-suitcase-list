@@ -11,7 +11,7 @@ export interface Article {
 
 type Labels = Record<string, { label: string; synonyms: string[] }>;
 
-const FOLDER = "../app/assets/assets/catalog/";
+const FOLDER = "./catalog/";
 const LANGUAGES = ["de", "en", "es", "fr", "it", "nl", "pl", "pt"];
 const MAX_FOUND = 6;
 

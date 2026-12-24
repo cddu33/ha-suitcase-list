@@ -20,11 +20,15 @@ export class SlToast extends LitElement {
 
   show(toast: Toast): void {
     this.current = toast;
+    // Each time, to come above a dialog or the trunk in full screen.
+    this.hidePopover?.();
+    this.showPopover?.();
     this.wait();
   }
 
   hide(): void {
     this.current = null;
+    if (this.isConnected) this.hidePopover?.();
     clearTimeout(this.timer);
   }
 
@@ -39,6 +43,11 @@ export class SlToast extends LitElement {
     this.current?.undo?.();
     this.hide();
   };
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.setAttribute("popover", "manual");
+  }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
@@ -76,11 +85,18 @@ export class SlToast extends LitElement {
     :host {
       position: fixed;
       z-index: 2;
+      inset: auto;
       inset-inline-end: 0;
       bottom: calc(var(--sl-bottom, 0px) + 8px);
       display: flex;
       justify-content: center;
       width: var(--sl-width, 100%);
+      margin: 0;
+      padding: 0;
+      border: none;
+      overflow: visible;
+      color: inherit;
+      background: none;
       pointer-events: none;
     }
     /* Above the button that adds, on a phone. */

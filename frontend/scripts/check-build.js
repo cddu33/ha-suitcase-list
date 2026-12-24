@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const changes = execFileSync(
   "git",
-  ["status", "--porcelain", "--ignored", "--", "native"],
+  ["status", "--porcelain", "--ignored", "--", "."],
   {
     cwd: fileURLToPath(
       new URL(

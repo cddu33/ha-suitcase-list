@@ -71,6 +71,7 @@ export class SlShell extends LitElement {
   private t!: Translate;
   /** Whether the back arrow can go back without leaving the page. */
   private depth = 0;
+  private path = location.pathname;
 
   constructor() {
     super();
@@ -135,6 +136,7 @@ export class SlShell extends LitElement {
 
   /** Home Assistant gives no new route when only "?list=" changes. */
   private onAddress = (): void => {
+    this.path = location.pathname;
     if (this.lists.all && this.location.query.has("list")) this.chooseList();
   };
 
@@ -223,6 +225,9 @@ export class SlShell extends LitElement {
   }
 
   private onPop = (): void => {
+    // Closing a dialog is also a step back, on the same page.
+    if (location.pathname === this.path) return;
+    this.path = location.pathname;
     this.depth = Math.max(0, this.depth - 1);
   };
 
@@ -536,6 +541,7 @@ export class SlShell extends LitElement {
           .lists=${lists}
           .list=${list}
           .t=${t}
+          .suitcaseId=${id ?? undefined}
         ></sl-trunk>`;
       case "settings":
         return html`<sl-settings
@@ -578,7 +584,7 @@ export class SlShell extends LitElement {
         padding-left: calc(4px + var(--safe-area-inset-left, 0px));
       }
       h1 {
-        flex: 1;
+        flex: 1 1 auto;
         min-width: 0;
         margin: 0 8px;
         overflow: hidden;
@@ -667,10 +673,10 @@ export class SlShell extends LitElement {
       :host(:not([narrow])) h1 {
         margin-inline-start: 16px;
       }
-      /* Keeps the tabs in the middle. */
+      /* The space goes to the name first, then around the tabs. */
       :host(:not([narrow])) .end {
         display: flex;
-        flex: 1;
+        flex: 1 0 48px;
         justify-content: flex-end;
       }
     `,

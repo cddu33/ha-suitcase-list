@@ -114,6 +114,11 @@ export class SlSuitcase extends Screen {
                 label: t("more"),
                 items: [
                   {
+                    label: t("suitcaseInTheTrunk"),
+                    icon: "car",
+                    onSelect: () => this.go(`trunk/${suitcase.id}`),
+                  },
+                  {
                     label: t("edit"),
                     icon: "pencil",
                     onSelect: () => (this.dialog = "edit"),

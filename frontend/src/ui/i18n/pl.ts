@@ -108,6 +108,7 @@ export const pl: Record<keyof typeof en, Text> = {
   suitcaseNothingToPack: "Nie ma nic więcej do spakowania.",
   suitcasePlannedHere: "Zaplanowane tutaj",
   suitcaseNotPlannedHere: "Bez planu na tę walizkę",
+  suitcaseInTheTrunk: "Zobacz w bagażniku",
   numberTrunk: "Nr {number} w bagażniku",
   numberRoofBox: "Nr {number} w boxie dachowym",
   numberCar: "Nr {number} w samochodzie",
