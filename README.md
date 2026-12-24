@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/cddu33/ha-valise-tracker/main/custom_components/valise_tracker/brand/icon.png" width="128" alt="Logo de Valise Tracker : un coffre de voiture rempli de valises">
+
 # Valises pour Home Assistant
 
 **Qu'est-ce qui est dans quelle valise, et que reste-t-il à ranger ?** Préparez vos bagages à plusieurs, depuis le menu de Home Assistant. Tout le monde voit les mêmes listes, et elles restent sur votre serveur.
