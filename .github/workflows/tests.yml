@@ -35,6 +35,3 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Settings of the repository on GitHub. The catalog of the Marketplace
-          # needs them, and accepts no ignored check.
-          ignore: topics description
