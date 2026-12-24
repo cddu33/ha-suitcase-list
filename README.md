@@ -2,7 +2,7 @@
 
 Une entrée « Valises » dans le menu de Home Assistant : quel objet est dans quelle valise, et ce qu'il reste à ranger. Tous les utilisateurs de Home Assistant voient et modifient les mêmes listes. Les données restent sur votre serveur.
 
-**Version d'essai (0.1.0).** Elle comprend les valises, les affaires, les personnes, le rangement, l'import d'une liste et le dessin du coffre. La photo du coffre, les rappels, la liste de tâches et les capteurs ne sont pas encore là : voir [le plan](docs/plan.md).
+**Version d'essai (0.1.1).** Elle comprend les valises, les affaires, les personnes, le rangement, l'import d'une liste et le dessin du coffre. La photo du coffre, les rappels, la liste de tâches et les capteurs ne sont pas encore là : voir [le plan](docs/plan.md).
 
 ## Installer
 

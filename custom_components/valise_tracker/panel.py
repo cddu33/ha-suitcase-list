@@ -42,6 +42,8 @@ async def async_add_panel(hass: HomeAssistant, url: str) -> None:
         config={"app_url": f"{url}/app/index.html"},
         # The page of the app goes to the edges of the screen.
         embed_iframe=False,
+        # Otherwise Home Assistant adds the margins that panel.js already adds.
+        handle_safe_area=True,
     )
 
 

@@ -73,6 +73,8 @@ async def test_panel(
     """The menu entry follows the integration, and its files are served."""
     panel = hass.data["frontend_panels"]["valises"]
     assert not panel.require_admin
+    # Without it, the page is pushed down under the bars of the phone.
+    assert panel.config["_panel_custom"]["handle_safe_area"]
     client = await hass_client_no_auth()
     response = await client.get(panel.config["_panel_custom"]["module_url"])
     assert response.status == 200
