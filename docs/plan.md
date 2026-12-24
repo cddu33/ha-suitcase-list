@@ -1,6 +1,6 @@
 # Plan : intégration « Valises » pour Home Assistant
 
-- **Statut** : validé ; étape 1 écrite, à essayer sur de vrais téléphones
+- **Statut** : validé ; étape 1 validée sur téléphone le 24/12/2026 ; étape 4 écrite, avant l'étape 3
 - **Date** : 24/12/2026
 - **Vérifié avec** : Home Assistant 2026.12.3, Flutter 3.50.4, valise-tracker 1.3.0 (branche `dev`)
 
@@ -128,7 +128,7 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 | Bouton retour, saisie de texte, menu de HA | Fonctionnent |
 | Accès en `http://`, navigateur sans `SharedWorker` | Fonctionnent |
 
-**Reste à faire sur les téléphones** : Compagnon, clavier Android, défilement, barres du système, vitesse réelle.
+**Validée ensuite dans Compagnon**, sur un vrai téléphone en 4G. Une correction a été nécessaire : les marges des barres du téléphone étaient comptées deux fois.
 
 ### 2. Usage complet des listes
 
@@ -142,7 +142,7 @@ Chaque étape donne quelque chose d'utilisable et se valide avant la suivante.
 
 ### 4. Reprise des listes existantes
 
-- Export dans l'app Android (un fichier avec les lignes et les photos), import dans HA avec aperçu.
+- Export dans l'app Android (un fichier avec les lignes), import dans HA avec aperçu. Les photos et les rappels y seront ajoutés quand HA saura les afficher.
 - Importer deux fois le même fichier ne crée pas de doublon : les identifiants sont conservés.
 
 ### 5. Les plus de HA

@@ -2,7 +2,7 @@
 
 Une entrée « Valises » dans le menu de Home Assistant : quel objet est dans quelle valise, et ce qu'il reste à ranger. Tous les utilisateurs de Home Assistant voient et modifient les mêmes listes. Les données restent sur votre serveur.
 
-**Version d'essai (0.1.1).** Elle comprend les valises, les affaires, les personnes, le rangement, l'import d'une liste et le dessin du coffre. La photo du coffre, les rappels, la liste de tâches et les capteurs ne sont pas encore là : voir [le plan](docs/plan.md).
+**Version d'essai (0.2.0).** Elle comprend les valises, les affaires, les personnes, le rangement, l'import d'une liste et le dessin du coffre. La photo du coffre, les rappels, la liste de tâches et les capteurs ne sont pas encore là : voir [le plan](docs/plan.md).
 
 ## Installer
 
@@ -24,12 +24,18 @@ Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegard
 
 Après une mise à jour, redémarrez Home Assistant.
 
+## Reprendre les listes de l'application Android
+
+1. Dans l'application (version 1.4.0 ou plus récente) : **Réglages → Exporter les listes**. Choisissez où enregistrer le fichier.
+2. Dans la page « Valises » de Home Assistant, sur le même téléphone : **Réglages → Reprendre les listes du téléphone**, puis choisissez ce fichier. Un aperçu s'affiche avant toute écriture.
+
+Valises, affaires, personnes, rangement et numéros du coffre sont repris ; ni la photo, ni les rappels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. L'inverse, de Home Assistant vers l'application, n'existe pas.
+
 ## Bon à savoir
 
 - **Sans connexion à Home Assistant**, la page déjà ouverte reste utilisable : elle le signale, et envoie vos changements au retour. Elle ne peut pas s'ouvrir sans connexion.
 - **Deux changements sur la même ligne** : le plus récent gagne.
 - **Vos données** sont dans `.storage/valise_tracker`, donc dans les sauvegardes de Home Assistant. Retirer l'intégration les garde.
-- **L'application Android** Valise Tracker est indépendante : rien ne passe encore de l'une à l'autre.
 
 ## Développement
 
