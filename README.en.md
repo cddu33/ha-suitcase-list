@@ -27,7 +27,7 @@ The screenshots are in French. The page is available in English, French, German,
 
 Use the page in the Home Assistant app on a phone, or in a browser. No account or outside service is needed.
 
-> **Trial version (0.3.1).** The photo of the trunk and the to-do list will come later: see [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
+> **Coming next:** the photo of the trunk and the to-do list. Details are in [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
 
 <!-- ha-marketplace:exclude-start -->
 ## Install

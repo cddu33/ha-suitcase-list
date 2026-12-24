@@ -25,7 +25,7 @@
 
 La page s'utilise dans l'application Home Assistant du téléphone ou dans un navigateur. Aucun compte ni service extérieur.
 
-> **Version d'essai (0.3.1).** La photo du coffre et la liste de tâches arriveront ensuite : voir [le plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
+> **À venir :** la photo du coffre et la liste de tâches. Le détail est dans [le plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
 
 <!-- ha-marketplace:exclude-start -->
 ## Installer
