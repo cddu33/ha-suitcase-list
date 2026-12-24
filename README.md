@@ -25,15 +25,16 @@ La page s'utilise dans l'application Home Assistant du téléphone ou dans un na
 
 > **Version d'essai (0.2.0).** La photo du coffre et la liste de tâches arriveront ensuite : voir [le plan](https://github.com/cddu33/ha-valise-tracker/blob/main/docs/plan.md).
 
+<!-- ha-marketplace:exclude-start -->
 ## Installer
 
 Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegarde.
 
-1. Ajoutez ce dépôt dans HACS, puis **Télécharger** :
+1. Ajoutez ce dépôt dans le Marketplace de Home Assistant (dans HACS avant la version 2026.11), puis installez « Valises » :
 
-   [![Ouvrir dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-valise-tracker&category=integration)
+   [![Ouvrir dans le Marketplace ou dans HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=cddu33&repository=ha-valise-tracker&category=integration)
 
-2. Redémarrez Home Assistant.
+2. Avec HACS, redémarrez Home Assistant. Avec le Marketplace, seulement s'il le demande.
 3. Ajoutez l'intégration :
 
    [![Ajouter l'intégration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=valise_tracker)
@@ -41,13 +42,15 @@ Il faut Home Assistant **2026.10** ou plus récent. Faites d'abord une sauvegard
 « Valises » apparaît alors dans le menu. Les réglages sont facultatifs. Après chaque mise à jour, redémarrez Home Assistant.
 
 <details>
-<summary>Si les boutons ne marchent pas, ou sans HACS</summary>
+<summary>Si les boutons ne marchent pas, ou sans le Marketplace</summary>
 
-- **Dans HACS** : menu ⋮ → **Dépôts personnalisés**, dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Ouvrez ensuite « Valises », puis **Télécharger**.
-- **Sans HACS** : copiez le dossier `custom_components/valise_tracker` de ce dépôt dans le dossier `custom_components` de votre configuration (à créer s'il n'existe pas).
+- **Dans le Marketplace** (Home Assistant 2026.11 ou plus récent) : **Paramètres → Marketplace**, puis ajoutez le dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Home Assistant demande d'abord de connecter un compte GitHub.
+- **Dans HACS** (Home Assistant 2026.10) : menu ⋮ → **Dépôts personnalisés**, dépôt `https://github.com/cddu33/ha-valise-tracker`, type **Intégration**. Ouvrez ensuite « Valises », puis **Télécharger**.
+- **Sans l'un ni l'autre** : copiez le dossier `custom_components/valise_tracker` de ce dépôt dans le dossier `custom_components` de votre configuration (à créer s'il n'existe pas).
 - **Pour ajouter l'intégration** : **Paramètres → Appareils et services → Ajouter une intégration → Valises**.
 
 </details>
+<!-- ha-marketplace:exclude-end -->
 
 ## Rappels et notifications
 

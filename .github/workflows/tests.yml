@@ -3,6 +3,7 @@ name: Tests
 on:
   push:
   pull_request:
+  workflow_dispatch:
   schedule:
     # Finds out when a new version of Home Assistant breaks something.
     - cron: "17 4 * * 1"
@@ -34,5 +35,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Only needed to be in the default list of HACS.
-          ignore: brands topics description
+          # Settings of the repository on GitHub. The catalog of the Marketplace
+          # needs them, and accepts no ignored check.
+          ignore: topics description
