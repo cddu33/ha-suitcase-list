@@ -10,7 +10,7 @@ from uuid import uuid4
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
+from .const import DOMAIN, FIRST_LIST
 from .schema import COLLECTIONS, InvalidRowError, Row, check_row, version_of
 
 STORAGE_VERSION = 1
@@ -51,10 +51,14 @@ class Record:
 class ValiseStore:
     """Compares the versions, and tells the pages what changed."""
 
-    def __init__(self, hass: HomeAssistant) -> None:
+    def __init__(self, hass: HomeAssistant, list_id: str = FIRST_LIST) -> None:
         """Prepare the file; nothing is read before async_load."""
         self._store: Store[StoredData] = Store(
-            hass, STORAGE_VERSION, DOMAIN, private=True, atomic_writes=True
+            hass,
+            STORAGE_VERSION,
+            DOMAIN if list_id == FIRST_LIST else f"{DOMAIN}.list_{list_id}",
+            private=True,
+            atomic_writes=True,
         )
         self._data: StoredData = {
             "space_id": str(uuid4()),
@@ -64,6 +68,7 @@ class ValiseStore:
         }
         self._listeners: set[Callable[[], None]] = set()
         self._lock = asyncio.Lock()
+        self._is_removed = False
         # Another one after each start: the file may have been restored from a
         # backup, and the pages must then forget what they know.
         self.instance_id = str(uuid4())
@@ -74,6 +79,12 @@ class ValiseStore:
             await self._store.async_save(self._data)
         else:
             self._data = data
+
+    async def async_remove(self) -> None:
+        """Delete the file. A change still on its way cannot bring it back."""
+        async with self._lock:
+            self._is_removed = True
+            await self._store.async_remove()
 
     @callback
     def info(self) -> dict[str, Any]:
@@ -114,6 +125,8 @@ class ValiseStore:
         None if it was written. Raise InvalidRowError if one cannot be accepted.
         """
         async with self._lock:
+            if self._is_removed:
+                raise InvalidRowError("deleted list")
             latest = time.time() * 1000 + MAX_ADVANCE_MS
             for record in records:
                 check_row(record.collection, record.id, record.data)

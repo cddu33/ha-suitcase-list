@@ -7,6 +7,17 @@
 // Page to open again: Home Assistant removes a panel left in the background.
 let lastLocation = "";
 
+// A notification opens the list of its reminder: `/suitcase-list?list=…`. Given once:
+// the user can then open another list.
+const takeRequestedList = () => {
+  const url = new URL(window.location.href);
+  const list = url.searchParams.get("list");
+  if (list === null) return null;
+  url.searchParams.delete("list");
+  window.history.replaceState(window.history.state, "", url);
+  return list;
+};
+
 class SuitcaseListPanel extends HTMLElement {
   set hass(hass) {
     this._hass = hass;
@@ -16,6 +27,13 @@ class SuitcaseListPanel extends HTMLElement {
   set panel(panel) {
     this._panel = panel;
     this._show();
+  }
+
+  // Set each time the address changes, also when the page is already open.
+  set route(_) {
+    if (this._frame && new URLSearchParams(window.location.search).has("list")) {
+      this._reopen();
+    }
   }
 
   set narrow(narrow) {
@@ -31,9 +49,24 @@ class SuitcaseListPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._close();
+  }
+
+  // The connection of Home Assistant outlives the iframe: it must not call a page
+  // that no longer exists.
+  _close() {
+    for (const stop of this._stops ?? []) stop();
+    this._stops = undefined;
     this._frame?.remove();
     this._frame = undefined;
     this._narrowChanged = undefined;
+  }
+
+  // The pages of a list mean nothing in another one.
+  _reopen() {
+    this._close();
+    lastLocation = "";
+    this._show();
   }
 
   // Home Assistant gives no height to a panel, and tells it which edges are
@@ -65,7 +98,12 @@ class SuitcaseListPanel extends HTMLElement {
 
   _host() {
     const connection = this._hass.connection;
+    const stops = (this._stops = new Set());
+    const requestedList = takeRequestedList();
     return {
+      requestedList,
+      reopen: () => this._reopen(),
+
       userId: this._hass.user.id,
       language: this._hass.language,
       timeZone: this._hass.config.time_zone,
@@ -84,26 +122,38 @@ class SuitcaseListPanel extends HTMLElement {
         }
       },
 
-      // Calls `onState` now and after each change. The app subscribes again by
-      // itself after an interruption.
-      subscribe: async (onState) => {
-        const stop = await connection.subscribeMessage(
-          (state) => onState(JSON.stringify(state)),
-          { type: "suitcase_list/subscribe" },
+      // Calls `onEvent` now and after each change, with what the command sends.
+      // The app subscribes again by itself after an interruption.
+      subscribe: async (message, onEvent) => {
+        let isOpen = this._stops === stops;
+        const unsubscribe = await connection.subscribeMessage(
+          (event) => {
+            // The first one can arrive before the end of this call.
+            if (isOpen && this._stops === stops) onEvent(JSON.stringify(event));
+          },
+          JSON.parse(message),
           { resubscribe: false }
         );
         // Fails if the connection is lost: there is nothing left to stop.
-        return () => void Promise.resolve(stop()).catch(() => {});
+        const stop = () => {
+          if (!stops.delete(stop)) return;
+          isOpen = false;
+          void Promise.resolve(unsubscribe()).catch(() => {});
+        };
+        stops.add(stop);
+        // The iframe was closed in the meantime.
+        if (this._stops !== stops) stop();
+        return stop;
       },
 
-      // Starts the download of all the lists from the main page, as the backups
+      // Starts the download of a list from the main page, as the backups
       // of Home Assistant: its mobile app does not take a file made by a page.
       // Answers like `call`.
-      exportData: async () => {
+      exportData: async (listId) => {
         try {
           const { path } = await connection.sendMessagePromise({
             type: "auth/sign_path",
-            path: "/api/suitcase_list/export",
+            path: `/api/suitcase_list/export?list_id=${encodeURIComponent(listId)}`,
           });
           const link = document.createElement("a");
           link.href = path;
@@ -120,8 +170,14 @@ class SuitcaseListPanel extends HTMLElement {
       },
 
       onConnection: (listener) => {
-        connection.addEventListener("ready", () => listener(true));
-        connection.addEventListener("disconnected", () => listener(false));
+        const onReady = () => listener(true);
+        const onLost = () => listener(false);
+        connection.addEventListener("ready", onReady);
+        connection.addEventListener("disconnected", onLost);
+        stops.add(() => {
+          connection.removeEventListener("ready", onReady);
+          connection.removeEventListener("disconnected", onLost);
+        });
       },
 
       hasMenuButton: () => this._hasMenuButton(),

@@ -7,10 +7,10 @@
 **Qu'est-ce qui est dans quelle valise, et que reste-t-il à ranger ?** Préparez vos bagages à plusieurs, depuis le menu de Home Assistant. Tout le monde voit les mêmes listes, et elles restent sur votre serveur.
 
 <p>
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png" width="200" alt="Les valises, avec ce qu'il reste à ranger">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png" width="200" alt="Les affaires, avec leur valise">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png" width="200" alt="Les rappels et la date du départ">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png" width="200" alt="Les valises numérotées dans le coffre">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png?v=0.3.0" width="200" alt="Les valises, avec ce qu'il reste à ranger">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png?v=0.3.0" width="200" alt="Les affaires, avec leur valise">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png?v=0.3.0" width="200" alt="Les rappels et la date du départ">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png?v=0.3.0" width="200" alt="Les valises numérotées dans le coffre">
 </p>
 
 ## Ce que vous pouvez faire
@@ -25,7 +25,7 @@
 
 La page s'utilise dans l'application Home Assistant du téléphone ou dans un navigateur. Aucun compte ni service extérieur.
 
-> **Version d'essai (0.2.0).** La photo du coffre et la liste de tâches arriveront ensuite : voir [le plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
+> **Version d'essai (0.3.0).** La photo du coffre et la liste de tâches arriveront ensuite : voir [le plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md).
 
 <!-- ha-marketplace:exclude-start -->
 ## Installer
@@ -79,6 +79,17 @@ L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce mom
 | Peuvent modifier | Avec les droits activés : ces personnes voient et modifient les listes |
 | Peuvent seulement lire | Avec les droits activés : ces personnes voient les listes et reçoivent les rappels, sans rien changer |
 
+## Plusieurs listes
+
+Vous pouvez avoir plusieurs listes, par exemple « Ski » et « Été ». Chacune a ses valises, ses affaires, ses personnes, son coffre et ses rappels. Touchez le nom de la liste, en haut de la page, pour en changer, en créer une, la renommer ou la supprimer.
+
+Une liste est ouverte à tous ceux qui ont accès à « Valises », ou seulement aux personnes que vous choisissez avec « Qui peut l'ouvrir » : lecture ou modification.
+
+- Toute personne qui peut modifier peut créer une liste. Celle qui l'a créée et les administrateurs choisissent qui l'ouvre, et peuvent la supprimer.
+- Les administrateurs voient toutes les listes.
+- Une liste ne donne jamais plus de droits que les options de l'intégration.
+- Les autres utilisateurs ne voient pas qu'une liste limitée existe, et leurs téléphones ne reçoivent pas ses rappels.
+
 ## Capteurs
 
 | Capteur | Valeur |
@@ -86,6 +97,8 @@ L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce mom
 | Reste à ranger | Nombre de pièces |
 | Progression | En % |
 | Départ | Date et heure |
+
+Chaque liste a ses capteurs, sauf celles dont l'accès est limité : tous les utilisateurs de Home Assistant voient les capteurs. Si vous limitez une liste, l'historique déjà enregistré reste visible jusqu'à ce que Home Assistant l'efface.
 
 Exemple d'automatisation : la veille à 20 h, dire ce qu'il reste. Vérifiez les noms des capteurs et du téléphone chez vous.
 
@@ -118,6 +131,8 @@ actions:
 Tout est repris, sauf la photo du coffre et les rappels personnels. Vos listes actuelles restent, et recommencer ne crée pas de doublon. Si vous reprenez plus tard un nouvel export, il remplace ce que vous aviez changé dans Home Assistant avant sa création.
 
 **Depuis Home Assistant** : **Réglages → Exporter toutes les données**. Ce fichier se reprend de la même façon, ici ou dans un autre Home Assistant, mais pas dans l'application Android.
+
+Les deux agissent sur la liste ouverte, une à la fois.
 
 Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez pas.
 

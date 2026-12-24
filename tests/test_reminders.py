@@ -17,7 +17,11 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
-from custom_components.suitcase_list.const import CONF_NOTIFY_DEVICES, DOMAIN
+from custom_components.suitcase_list.const import (
+    CONF_NOTIFY_DEVICES,
+    DOMAIN,
+    FIRST_LIST,
+)
 from custom_components.suitcase_list.reminders import (
     ACTION_DONE,
     ACTION_SNOOZE,
@@ -121,7 +125,7 @@ async def push(
     hass: HomeAssistant, entry: MockConfigEntry, *rows: dict[str, Any]
 ) -> None:
     """Send rows as a page does."""
-    store: ValiseStore = entry.runtime_data
+    store: ValiseStore = entry.runtime_data.get(FIRST_LIST).store
     kept = await store.async_push([Record(**r) for r in rows])
     assert kept == [None] * len(rows)
     await hass.async_block_till_done()
@@ -230,7 +234,7 @@ async def test_done(
     await wait(hass, freezer, 1)
     tag = phones.take()[0][1]["data"]["tag"]
     await answer(hass, ACTION_DONE, key)
-    data = entry.runtime_data.active("reminders")[REMINDER]
+    data = entry.runtime_data.get(FIRST_LIST).store.active("reminders")[REMINDER]
     assert data["isDone"]
     assert data["updatedAt"] == version + 1
     assert [(c["message"], c["data"]) for _, c in phones.take()] == [
@@ -390,7 +394,9 @@ async def test_rights(
             context=Context(user_id=user_id),
         )
         await hass.async_block_till_done()
-        return entry.runtime_data.active("reminders")[REMINDER]["isDone"]
+        return entry.runtime_data.get(FIRST_LIST).store.active("reminders")[REMINDER][
+            "isDone"
+        ]
 
     choose(viewers=[anna.id])
     await push(hass, entry, reminder())
@@ -414,6 +420,59 @@ async def test_rights(
         ("anna", "clear_notification"),
         ("ben", "clear_notification"),
     ]
+
+
+async def test_several_lists(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    phones: Phones,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The same file in two lists: each keeps its own reminder and readers."""
+    anna, ben = [
+        await hass.auth.async_create_user(name, group_ids=["system-users"])
+        for name in ("Anna", "Ben")
+    ]
+    for phone, user in zip(
+        hass.config_entries.async_entries("mobile_app"), (anna, ben), strict=True
+    ):
+        hass.config_entries.async_update_entry(
+            phone, data={**phone.data, "user_id": user.id}
+        )
+    lists = entry.runtime_data
+    ski = await lists.async_create("Ski", anna, is_restricted=True)
+    record = Record(**reminder())
+    first = lists.get(FIRST_LIST)
+    for found in (first, ski):
+        await found.store.async_push([record])
+    await wait(hass, freezer, 30)
+    sent = phones.take()
+    assert [phone for phone, _ in sent] == ["anna", "anna", "ben"]
+    (message,) = [m for _, m in sent if m["data"].get("subject") == "Ski"]
+    assert message["data"]["clickAction"] == f"/suitcase-list?list={ski.id}"
+    assert len({m["data"]["tag"] for _, m in sent}) == 2
+
+    done = message["data"]["actions"][0]["action"]
+
+    def is_done(found: Any) -> bool:
+        value: bool = found.store.active("reminders")[REMINDER]["isDone"]
+        return value
+
+    for user, expected in ((ben, False), (anna, True)):
+        hass.bus.async_fire(
+            EVENT_ACTION, {"action": done}, context=Context(user_id=user.id)
+        )
+        await hass.async_block_till_done()
+        assert is_done(ski) is expected
+        assert not is_done(first)
+
+    # What is still on the phones goes with the list.
+    mer = await lists.async_create("Mer", anna, is_restricted=True)
+    await mer.store.async_push([Record(**reminder(scheduledAt="2026-07-01T10:40"))])
+    await wait(hass, freezer, 10)
+    phones.take()
+    await lists.async_delete(mer)
+    assert {title for _, title in phones.titles()} == {"clear_notification"}
 
 
 async def test_failures(
@@ -457,7 +516,9 @@ async def test_without_phone(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await push(hass, entry, reminder())
     await wait(hass, freezer, 31)
-    assert not entry.runtime_data.active("reminders")[REMINDER]["isDone"]
+    assert not entry.runtime_data.get(FIRST_LIST).store.active("reminders")[REMINDER][
+        "isDone"
+    ]
 
 
 @pytest.mark.parametrize(

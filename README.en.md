@@ -7,10 +7,10 @@
 **What is in which suitcase, and what is left to pack?** Prepare your luggage together, from the Home Assistant menu. Everyone sees the same lists, and they stay on your server.
 
 <p>
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png" width="200" alt="The suitcases, with what is left to pack">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png" width="200" alt="The items, with their suitcase">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png" width="200" alt="The reminders and the departure date">
-<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png" width="200" alt="The numbered suitcases in the car trunk">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/valises.png?v=0.3.0" width="200" alt="The suitcases, with what is left to pack">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/affaires.png?v=0.3.0" width="200" alt="The items, with their suitcase">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/rappels.png?v=0.3.0" width="200" alt="The reminders and the departure date">
+<img src="https://raw.githubusercontent.com/cddu33/ha-suitcase-list/main/docs/images/coffre.png?v=0.3.0" width="200" alt="The numbered suitcases in the car trunk">
 </p>
 
 The screenshots are in French. The page is available in English, French, German, Spanish, Italian, Dutch, Polish and Portuguese.
@@ -27,7 +27,7 @@ The screenshots are in French. The page is available in English, French, German,
 
 Use the page in the Home Assistant app on a phone, or in a browser. No account or outside service is needed.
 
-> **Trial version (0.2.0).** The photo of the trunk and the to-do list will come later: see [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
+> **Trial version (0.3.0).** The photo of the trunk and the to-do list will come later: see [the plan](https://github.com/cddu33/ha-suitcase-list/blob/main/docs/plan.md) (in French).
 
 <!-- ha-marketplace:exclude-start -->
 ## Install
@@ -81,6 +81,17 @@ The time is that of Home Assistant. If Home Assistant was stopped at that moment
 | Can edit | With rights on: these people see and change the lists |
 | Can only read | With rights on: these people see the lists and receive the reminders, but change nothing |
 
+## Several lists
+
+You can have several lists, for example "Ski" and "Summer". Each one has its own suitcases, items, people, trunk and reminders. Tap the name of the list, at the top of the page, to open another one, or to create, rename or delete one.
+
+A list is open to everyone who has access to "Suitcase List", or only to the people you choose with "Who can open it": to read or to change it.
+
+- Anyone who can make changes can create a list. Its creator and the administrators choose who opens it, and can delete it.
+- Administrators see all the lists.
+- A list never gives more rights than the options of the integration.
+- The other users do not see that a restricted list exists, and their phones do not receive its reminders.
+
 ## Sensors
 
 | Sensor | Value |
@@ -88,6 +99,8 @@ The time is that of Home Assistant. If Home Assistant was stopped at that moment
 | Remaining to pack | Number of pieces |
 | Progress | In % |
 | Departure | Date and time |
+
+Each list has its sensors, except the restricted ones: all the users of Home Assistant can see the sensors. If you restrict a list, the history already recorded stays visible until Home Assistant deletes it.
 
 Example of an automation: at 8 pm on the day before, say what is left. Check the names of the sensors and of the phone on your side.
 
@@ -120,6 +133,8 @@ actions:
 Everything is carried over, except the photo of the trunk and the personal reminders. Your current lists stay, and doing it again creates no duplicates. If you later bring in a new export, it replaces what you had changed in Home Assistant before that export was made.
 
 **From Home Assistant**: **Settings → Export all data**. This file can be brought in the same way, here or in another Home Assistant, but not in the Android app.
+
+Both act on the open list, one at a time.
 
 These files contain first names and are not encrypted: do not share them.
 

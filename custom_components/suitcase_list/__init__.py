@@ -9,9 +9,8 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import export, websocket_api
 from .const import DOMAIN
+from .lists import ValiseLists
 from .panel import async_add_panel, async_remove_panel, async_serve_files
-from .reminders import ReminderSender
-from .store import ValiseStore
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -19,7 +18,7 @@ PLATFORMS = [Platform.SENSOR]
 
 DATA_URL: HassKey[str] = HassKey(DOMAIN)
 
-type ValiseConfigEntry = ConfigEntry[ValiseStore]
+type ValiseConfigEntry = ConfigEntry[ValiseLists]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -32,12 +31,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: ValiseConfigEntry) -> bool:
     """Read the data and show the page."""
-    store = ValiseStore(hass)
-    await store.async_load()
-    entry.runtime_data = store
-    reminders = ReminderSender(hass, entry, store)
-    await reminders.async_start()
-    entry.async_on_unload(reminders.async_stop)
+    lists = ValiseLists(hass, entry)
+    # Also if something fails below.
+    entry.async_on_unload(lists.async_stop)
+    await lists.async_load()
+    entry.runtime_data = lists
     await async_add_panel(hass, entry, hass.data[DATA_URL])
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_options_changed))
@@ -53,7 +51,7 @@ async def _async_options_changed(hass: HomeAssistant, entry: ValiseConfigEntry) 
     """
     async_remove_panel(hass)
     await async_add_panel(hass, entry, hass.data[DATA_URL])
-    entry.runtime_data.async_notify()
+    entry.runtime_data.async_options_changed()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ValiseConfigEntry) -> bool:

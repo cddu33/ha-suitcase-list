@@ -6,13 +6,13 @@ from typing import Any
 import pytest
 from homeassistant.auth.models import User
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, MockUser
 from pytest_homeassistant_custom_component.typing import (
     ClientSessionGenerator,
     WebSocketGenerator,
 )
 
-from custom_components.suitcase_list.const import DOMAIN
+from custom_components.suitcase_list.const import DOMAIN, FIRST_LIST
 from custom_components.suitcase_list.store import Record
 
 from .common import item, now_ms, row, suitcase, uid
@@ -36,7 +36,9 @@ async def entry(hass: HomeAssistant) -> MockConfigEntry:
 
 async def push(entry: MockConfigEntry, *records: dict[str, Any]) -> None:
     """Write rows."""
-    await entry.runtime_data.async_push([Record(**record) for record in records])
+    await entry.runtime_data.get(FIRST_LIST).store.async_push(
+        [Record(**record) for record in records]
+    )
 
 
 def placement(number: int, suitcase_id: str) -> dict[str, Any]:
@@ -199,6 +201,26 @@ async def test_access(
     assert (await client.get(URL)).status == 200
     hass_admin_user.groups = []
     assert (await client.get(URL)).status == 401
+
+
+async def test_one_list(
+    entry: MockConfigEntry, hass_client: ClientSessionGenerator, hass_admin_user: User
+) -> None:
+    """The file has one list, and its access protects it."""
+    lists = entry.runtime_data
+    other = MockUser(name="Anna")
+    ski = await lists.async_create("Été à la mer", other, is_restricted=True)
+    await push(entry, suitcase())
+    client = await hass_client()
+    response = await client.get(URL, params={"list_id": ski.id})
+    assert (await response.json())["suitcases"] == []
+    assert response.content_disposition is not None
+    assert "suitcase-list-ete-a-la-mer-20" in str(response.content_disposition.filename)
+    hass_admin_user.groups = []
+    for list_id in (ski.id, "unknown"):
+        response = await client.get(URL, params={"list_id": list_id})
+        assert response.status == 401
+    assert (await client.get(URL)).status == 200
 
 
 async def test_not_loaded(
