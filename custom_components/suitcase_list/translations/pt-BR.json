@@ -46,6 +46,9 @@
   },
   "common": {
     "sidebar_title": "Suitcase List",
+    "photo_trunk": "Porta-malas",
+    "photo_roof_box": "Bagageiro de teto",
+    "photo_car": "Carro",
     "reminder_take": "Levar: {items}",
     "reminder_unnamed": "Lembrete de um objeto excluído",
     "reminder_and_others": "{items} e mais {count}",

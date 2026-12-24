@@ -130,9 +130,13 @@ class ValiseLists:
                 row["id"], row["name"], access
             )
         if self._deleted:
-            for list_id in self._deleted:
-                await self._async_delete_files(self._build(list_id, None, ListAccess()))
-            self._deleted = []
+            self._deleted = [
+                list_id
+                for list_id in self._deleted
+                if not await self._async_delete_files(
+                    self._build(list_id, None, ListAccess())
+                )
+            ]
             await self._async_save(self._lists)
 
     @callback
@@ -203,12 +207,23 @@ class ValiseLists:
             if self._lists.get(valise_list.id) is not valise_list:
                 raise ListError("deleted")
             changed = replace(valise_list, **values)
-            await self._async_save({**self._lists, valise_list.id: changed})
+            store = valise_list.store
+            # The photos leave the library before the list is said to be private.
+            if changed.access.is_restricted:
+                await store.async_set_restricted(True)
+            try:
+                await self._async_save({**self._lists, valise_list.id: changed})
+            except BaseException:
+                await store.async_set_restricted(valise_list.access.is_restricted)
+                raise
             # The same object: the open pages and the reminders have it.
             valise_list.name = changed.name
             valise_list.access = changed.access
             valise_list.reminders.name = changed.name
             valise_list.reminders.access = changed.access
+            store.name = changed.name
+            # And they only go there once everybody can open it.
+            await store.async_set_restricted(changed.access.is_restricted)
         valise_list.store.async_notify()
         self._notify()
 
@@ -234,14 +249,17 @@ class ValiseLists:
             # The open pages learn that it is gone.
             valise_list.store.async_notify()
             self._notify()
-            await self._async_delete_files(valise_list)
-            self._deleted.remove(valise_list.id)
-            await self._async_save(lists)
+            # Otherwise, the next start tries again.
+            if await self._async_delete_files(valise_list):
+                self._deleted.remove(valise_list.id)
+                await self._async_save(lists)
 
     # Files
 
     def _build(self, list_id: str, name: str | None, access: ListAccess) -> ValiseList:
-        store = ValiseStore(self._hass, list_id)
+        store = ValiseStore(
+            self._hass, list_id, name=name, is_restricted=access.is_restricted
+        )
         reminders = ReminderSender(
             self._hass, self._entry, store, list_id=list_id, name=name, access=access
         )
@@ -255,9 +273,10 @@ class ValiseLists:
         await valise_list.reminders.async_start()
         return valise_list
 
-    async def _async_delete_files(self, valise_list: ValiseList) -> None:
+    async def _async_delete_files(self, valise_list: ValiseList) -> bool:
+        """Return whether nothing is left."""
         await valise_list.reminders.async_remove()
-        await valise_list.store.async_remove()
+        return await valise_list.store.async_remove()
 
     async def _async_save(self, lists: dict[str, ValiseList]) -> None:
         await self._file.async_save(
