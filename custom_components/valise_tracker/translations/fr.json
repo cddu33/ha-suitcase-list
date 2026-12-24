@@ -17,11 +17,15 @@
         "data": {
           "notify_devices": "Téléphones à prévenir",
           "sidebar_title": "Nom dans le menu",
-          "admin_only": "Réserver aux administrateurs"
+          "manage_access": "Gérer les droits par utilisateur",
+          "editors": "Peuvent modifier",
+          "viewers": "Peuvent seulement lire"
         },
         "data_description": {
           "notify_devices": "Téléphones avec l'application Home Assistant qui reçoivent les rappels. Laissez vide pour tous les choisir.",
-          "admin_only": "Les autres utilisateurs ne voient plus la page, et ne peuvent plus lire ni modifier les listes."
+          "manage_access": "Désactivé : tous les utilisateurs voient et modifient les listes. Activé : seuls les administrateurs et les personnes choisies ci-dessous y ont accès. Les capteurs restent visibles par tous les utilisateurs de Home Assistant.",
+          "editors": "Sans effet si les droits ne sont pas gérés. Les administrateurs peuvent toujours tout faire.",
+          "viewers": "Voient les listes et reçoivent les rappels, sans pouvoir les changer."
         }
       }
     }

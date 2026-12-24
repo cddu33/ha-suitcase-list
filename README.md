@@ -66,7 +66,9 @@ L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce mom
 |---|---|
 | Téléphones à prévenir | Ceux qui reçoivent les rappels. Vide : tous |
 | Nom dans le menu | « Valises » par défaut |
-| Réserver aux administrateurs | Les autres utilisateurs ne voient plus la page et n'ont plus accès aux listes |
+| Gérer les droits par utilisateur | Désactivé : tout le monde voit et modifie les listes |
+| Peuvent modifier | Avec les droits activés : ces personnes voient et modifient les listes |
+| Peuvent seulement lire | Avec les droits activés : ces personnes voient les listes et reçoivent les rappels, sans rien changer |
 
 ## Capteurs
 
@@ -112,7 +114,7 @@ Ces fichiers contiennent des prénoms et ne sont pas chiffrés : ne les partagez
 
 ## Bon à savoir
 
-- **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes, sauf si vous choisissez de les réserver aux administrateurs.
+- **Qui a accès ?** Tous les utilisateurs de ce Home Assistant voient et modifient les mêmes listes, sauf si vous activez les droits par utilisateur. Dans ce cas, les administrateurs peuvent tout faire, et une personne que vous n'avez pas choisie n'a pas accès : ni listes, ni export, ni rappels. « Valises » peut rester dans son menu, et les capteurs restent visibles par tous.
 - **Où sont les données ?** Dans le dossier `.storage` de votre configuration, donc dans les sauvegardes de Home Assistant. Retirer l'intégration les garde.
 - **Sans connexion**, une page déjà ouverte marche encore, mais elle ne peut pas s'ouvrir.
 - **Deux changements sur la même ligne** : le plus récent gagne.

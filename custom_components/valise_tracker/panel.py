@@ -8,8 +8,8 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 
+from .access import is_only_for_admins
 from .const import (
-    CONF_ADMIN_ONLY,
     CONF_SIDEBAR_TITLE,
     DEFAULT_SIDEBAR_TITLE,
     PANEL_ELEMENT,
@@ -48,7 +48,7 @@ async def async_add_panel(hass: HomeAssistant, entry: ConfigEntry, url: str) -> 
         sidebar_icon="mdi:bag-suitcase",
         module_url=f"{url}/panel.js",
         config={"app_url": f"{url}/app/index.html"},
-        require_admin=entry.options.get(CONF_ADMIN_ONLY, False),
+        require_admin=is_only_for_admins(entry),
         # The page of the app goes to the edges of the screen.
         embed_iframe=False,
         # Otherwise Home Assistant adds the margins that panel.js already adds.

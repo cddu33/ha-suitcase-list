@@ -148,9 +148,14 @@ class ValiseStore:
                     changes[name] = changes.get(name, 0) + 1
                 # Before the answer: the page then forgets its own copy.
                 await self._store.async_save(self._data)
-                for listener in list(self._listeners):
-                    listener()
+                self.async_notify()
             return kept
+
+    @callback
+    def async_notify(self) -> None:
+        """Tell the listeners that something changed: a row or an option."""
+        for listener in list(self._listeners):
+            listener()
 
     @callback
     def async_listen(self, listener: Callable[[], None]) -> Callable[[], None]:

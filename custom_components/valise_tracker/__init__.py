@@ -45,12 +45,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ValiseConfigEntry) -> bo
 
 
 async def _async_options_changed(hass: HomeAssistant, entry: ValiseConfigEntry) -> None:
-    """Change the menu. Everything else reads the options when it needs them.
+    """Change the menu, and tell the open pages which rights they have now.
+
+    Everything else reads the options when it needs them.
 
     Without a reload: the open pages would no longer hear about the changes.
     """
     async_remove_panel(hass)
     await async_add_panel(hass, entry, hass.data[DATA_URL])
+    entry.runtime_data.async_notify()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ValiseConfigEntry) -> bool:
