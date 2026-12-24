@@ -13,6 +13,7 @@ from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.json import json_bytes
 from homeassistant.util import dt as dt_util
 
+from .access import can_use
 from .const import DOMAIN
 from .schema import Row
 from .store import ValiseStore
@@ -24,26 +25,20 @@ VERSION: Final = 1
 LANGUAGES: Final = ("fr", "en", "de", "es", "it", "nl", "pl", "pt")
 
 
-def _active(store: ValiseStore, collection: str) -> dict[str, Row]:
-    rows: dict[str, Row] = store.fetch(collection)["rows"]
-    return {key: row for key, row in rows.items() if row["deletedAt"] is None}
-
-
 @callback
 def build_export(store: ValiseStore, language: str) -> dict[str, Any]:
     """Return the content of the file, without the deleted rows.
 
     A row can refer to another one that was deleted: this never leaves.
     """
-    persons = _active(store, "persons")
-    stored = _active(store, "suitcases")
-    items = _active(store, "items")
+    persons = store.active("persons")
+    stored = store.active("suitcases")
+    items = store.active("items")
     links = {
-        tuple(key.split("_")): row
-        for key, row in _active(store, "itemSuitcases").items()
+        tuple(key.split("_")): row for key, row in store.active("itemSuitcases").items()
     }
-    departure = _active(store, "departures").get("departure")
-    reminder_items = [key.split("_") for key in _active(store, "reminderItems")]
+    departure = store.active("departures").get("departure")
+    reminder_items = [key.split("_") for key in store.active("reminderItems")]
     # An item that goes in no suitcase, such as a stroller, has a suitcase with
     # its own identifier, which only means something in the app.
     loose = stored.keys() & items.keys()
@@ -97,7 +92,7 @@ def build_export(store: ValiseStore, language: str) -> dict[str, Any]:
                 "x": row["x"],
                 "y": row["y"],
             }
-            for key, row in _active(store, "trunkPlacements").items()
+            for key, row in store.active("trunkPlacements").items()
             if key in stored
         ],
         "departure": departure["leavesAt"] if departure else None,
@@ -115,7 +110,7 @@ def build_export(store: ValiseStore, language: str) -> dict[str, Any]:
                     if reminder == key and item in items
                 ],
             }
-            for key, row in _active(store, "reminders").items()
+            for key, row in store.active("reminders").items()
         ],
         "photos": [],
     }
@@ -140,7 +135,7 @@ class ExportView(HomeAssistantView):
                 "Valises is not loaded", HTTPStatus.SERVICE_UNAVAILABLE
             )
         entry = entries[0]
-        if entry.options.get("admin_only") and not request[KEY_HASS_USER].is_admin:
+        if not can_use(entry, request[KEY_HASS_USER]):
             raise Unauthorized
         name = f"valise-tracker-{dt_util.now().date().isoformat()}.json"
         return web.Response(
