@@ -9,6 +9,7 @@ from homeassistant.util.hass_dict import HassKey
 from . import websocket_api
 from .const import DOMAIN
 from .panel import async_add_panel, async_remove_panel, async_serve_files
+from .reminders import ReminderSender
 from .store import ValiseStore
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -30,6 +31,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ValiseConfigEntry) -> bo
     store = ValiseStore(hass)
     await store.async_load()
     entry.runtime_data = store
+    reminders = ReminderSender(hass, entry, store)
+    await reminders.async_start()
+    entry.async_on_unload(reminders.async_stop)
     await async_add_panel(hass, hass.data[DATA_URL])
     return True
 

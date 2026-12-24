@@ -1,0 +1,458 @@
+"""The shared reminders, sent to the phones that have the Companion app."""
+
+import asyncio
+import logging
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta, tzinfo
+from typing import Any, Final, TypedDict
+from uuid import uuid4
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import async_track_point_in_utc_time
+from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
+
+from .const import CONF_NOTIFY_DEVICES, DOMAIN, PANEL_URL
+from .schema import Row
+from .store import Record, ValiseStore
+
+_LOGGER = logging.getLogger(__name__)
+
+STORAGE_KEY: Final = f"{DOMAIN}.reminders"
+STORAGE_VERSION: Final = 1
+
+# A reminder whose time passed while Home Assistant was stopped.
+MAX_DELAY: Final = timedelta(hours=1)
+# When no phone could be reached.
+RETRY_DELAY: Final = timedelta(minutes=5)
+SNOOZE_DELAY: Final = timedelta(minutes=15)
+
+MOBILE_APP: Final = "mobile_app"
+EVENT_ACTION: Final = "mobile_app_notification_action"
+ACTION_DONE: Final = "VALISE_DONE_"
+ACTION_SNOOZE: Final = "VALISE_SNOOZE_"
+
+# Items named in a notification; the others are counted.
+MAX_NAMED_ITEMS: Final = 3
+MINUTES_PER_DAY: Final = 24 * 60
+
+
+class Sent(TypedDict):
+    """A reminder already sent, or too late to be."""
+
+    moment: str
+    # Whether a notification may still be on the phones.
+    shown: bool
+
+
+class Snoozed(TypedDict):
+    """A reminder to send again."""
+
+    moment: str
+    until: str
+
+
+class State(TypedDict):
+    """Content of the file."""
+
+    # Author of the changes made from a notification.
+    device_id: str
+    sent: dict[str, Sent]
+    snoozed: dict[str, Snoozed]
+
+
+def instant_of(reminder: Row, departure: str | None, zone: tzinfo) -> datetime | None:
+    """Return when a reminder rings, in UTC; None if the departure is unknown.
+
+    Same rules as the app. A time skipped by a clock change becomes the one an
+    hour later; of two equal times, the first is used.
+    """
+    if (at := reminder["scheduledAt"]) is not None:
+        return _to_utc(datetime.fromisoformat(at), zone)
+    if departure is None:
+        return None
+    # Whole days keep the time of the departure; the rest is a real duration.
+    days, minutes = divmod(reminder["minutesBeforeDeparture"], MINUTES_PER_DAY)
+    wall = datetime.fromisoformat(departure) - timedelta(days=days)
+    return _to_utc(wall, zone) - timedelta(minutes=minutes)
+
+
+def _to_utc(wall: datetime, zone: tzinfo) -> datetime:
+    return wall.replace(tzinfo=zone, fold=0).astimezone(UTC)
+
+
+def _moment_of(reminder: Row, departure: str | None) -> str:
+    """Identify a moment, whatever the time zone."""
+    if (at := reminder["scheduledAt"]) is not None:
+        return str(at)
+    return f"{departure}-{reminder['minutesBeforeDeparture']}"
+
+
+def _tag(reminder_id: str) -> str:
+    return f"{DOMAIN}_{reminder_id}"
+
+
+class ReminderSender:
+    """Makes the notifications match the rows, which are the only reference."""
+
+    def __init__(
+        self, hass: HomeAssistant, entry: ConfigEntry[Any], store: ValiseStore
+    ) -> None:
+        """Prepare the file; nothing is sent before async_start."""
+        self._hass = hass
+        self._entry = entry
+        self._rows = store
+        self._file: Store[State] = Store(
+            hass, STORAGE_VERSION, STORAGE_KEY, private=True, atomic_writes=True
+        )
+        self._state: State = {"device_id": str(uuid4()), "sent": {}, "snoozed": {}}
+        self._lock = asyncio.Lock()
+        self._is_ready = False
+        self._stops: list[CALLBACK_TYPE] = []
+        self._cancel_timer: CALLBACK_TYPE | None = None
+
+    async def async_start(self) -> None:
+        """Read what was sent, then follow the changes until async_stop."""
+        if (state := await self._file.async_load()) is not None:
+            self._state = state
+
+        @callback
+        def on_started(_: HomeAssistant) -> None:
+            # The phones are known from now on.
+            self._is_ready = True
+            self._update_soon()
+
+        self._stops = [
+            self._rows.async_listen(self._update_soon),
+            self._hass.bus.async_listen(
+                EVENT_CORE_CONFIG_UPDATE, callback(lambda _: self._update_soon())
+            ),
+            self._hass.bus.async_listen(EVENT_ACTION, self._async_on_action),
+            async_at_started(self._hass, on_started),
+        ]
+
+    @callback
+    def async_stop(self) -> None:
+        """Send nothing more. What is on the phones stays there."""
+        self._is_ready = False
+        while self._stops:
+            self._stops.pop()()
+        self._stop_timer()
+
+    @callback
+    def _stop_timer(self) -> None:
+        if self._cancel_timer:
+            self._cancel_timer()
+            self._cancel_timer = None
+
+    @callback
+    def _update_soon(self) -> None:
+        if self._is_ready:
+            self._hass.async_create_task(self._async_update(), f"{DOMAIN} reminders")
+
+    async def _async_update(self) -> None:
+        """Send what is due, clear what is obsolete, and plan the next time.
+
+        Doing it twice changes nothing.
+        """
+        async with self._lock:
+            if not self._is_ready:
+                return
+            now = dt_util.utcnow()
+            reminders = {
+                row_id: row
+                for row_id, row in self._rows.active("reminders").items()
+                if not row["isDone"]
+            }
+            departure = self._departure()
+            moments = {
+                row_id: _moment_of(row, departure) for row_id, row in reminders.items()
+            }
+            before = self._copy()
+            obsolete = self._forget_obsolete(moments)
+            due, following = self._sort(reminders, moments, departure, now)
+            # Before sending: a sudden stop must not make it ring twice.
+            if self._state != before:
+                await self._file.async_save(self._state)
+
+            for reminder_id in obsolete:
+                await self._async_clear(reminder_id)
+            failed = [
+                reminder_id
+                for reminder_id in due
+                if not await self._async_remind(reminder_id, reminders[reminder_id])
+            ]
+            if failed:
+                for reminder_id in failed:
+                    for name in ("sent", "snoozed"):
+                        if known := before[name].get(reminder_id):  # type: ignore[literal-required]
+                            self._state[name][reminder_id] = known  # type: ignore[literal-required]
+                        else:
+                            self._state[name].pop(reminder_id, None)  # type: ignore[literal-required]
+                await self._file.async_save(self._state)
+                following.append(dt_util.utcnow() + RETRY_DELAY)
+            self._plan(following)
+
+    def _copy(self) -> State:
+        return {
+            "device_id": self._state["device_id"],
+            "sent": dict(self._state["sent"]),
+            "snoozed": dict(self._state["snoozed"]),
+        }
+
+    def _departure(self) -> str | None:
+        row = self._rows.active("departures").get("departure")
+        return row["leavesAt"] if row else None
+
+    def _forget_obsolete(self, moments: dict[str, str]) -> list[str]:
+        """Return the reminders to clear: done, deleted, or moved since."""
+        sent, snoozed = self._state["sent"], self._state["snoozed"]
+        obsolete = []
+        for reminder_id, entry in list(sent.items()):
+            if moments.get(reminder_id) == entry["moment"]:
+                continue
+            if entry["shown"]:
+                obsolete.append(reminder_id)
+            if self._is_done(reminder_id):
+                # It does not ring again if this was a mistake.
+                sent[reminder_id] = {**entry, "shown": False}
+            else:
+                del sent[reminder_id]
+        for reminder_id, snooze in list(snoozed.items()):
+            if moments.get(reminder_id) != snooze["moment"]:
+                del snoozed[reminder_id]
+        return obsolete
+
+    def _is_done(self, reminder_id: str) -> bool:
+        row = self._rows.active("reminders").get(reminder_id)
+        return row is not None and row["isDone"]
+
+    def _sort(
+        self,
+        reminders: dict[str, Row],
+        moments: dict[str, str],
+        departure: str | None,
+        now: datetime,
+    ) -> tuple[list[str], list[datetime]]:
+        """Return the reminders to send now, and when the others ring."""
+        zone = dt_util.get_default_time_zone()
+        sent, snoozed = self._state["sent"], self._state["snoozed"]
+        due: list[str] = []
+        following: list[datetime] = []
+        for reminder_id, row in reminders.items():
+            moment = moments[reminder_id]
+            instant: datetime | None
+            if snooze := snoozed.get(reminder_id):
+                instant = datetime.fromisoformat(snooze["until"])
+            elif reminder_id in sent:
+                continue
+            else:
+                instant = instant_of(row, departure, zone)
+            if instant is None:
+                continue
+            if instant > now:
+                following.append(instant)
+                continue
+            snoozed.pop(reminder_id, None)
+            is_due = now - instant <= MAX_DELAY
+            sent[reminder_id] = {"moment": moment, "shown": is_due}
+            if is_due:
+                due.append(reminder_id)
+        return due, following
+
+    @callback
+    def _plan(self, following: list[datetime]) -> None:
+        self._stop_timer()
+        if not following or not self._is_ready:
+            return
+
+        @callback
+        def on_time(_: datetime) -> None:
+            self._cancel_timer = None
+            self._update_soon()
+
+        self._cancel_timer = async_track_point_in_utc_time(
+            self._hass, on_time, min(following)
+        )
+
+    # Answers
+
+    async def _async_on_action(self, event: Event) -> None:
+        """Do what a button of a notification says."""
+        action = event.data.get("action") or event.data.get("actionName")
+        if not isinstance(action, str):
+            return
+        for prefix, answer in (
+            (ACTION_DONE, self._async_set_done),
+            (ACTION_SNOOZE, self._async_snooze),
+        ):
+            if action.startswith(prefix):
+                reminder_id = action.removeprefix(prefix)
+                row = self._rows.active("reminders").get(reminder_id)
+                if row and not row["isDone"]:
+                    await answer(reminder_id, row)
+
+    async def _async_set_done(self, reminder_id: str, row: Row) -> None:
+        # The change of the row then clears the notification everywhere.
+        done = {
+            **row,
+            "isDone": True,
+            "updatedAt": max(
+                int(dt_util.utcnow().timestamp() * 1000), row["updatedAt"] + 1
+            ),
+            "deviceId": self._state["device_id"],
+        }
+        # Otherwise another identifier would be used after a restart.
+        await self._file.async_save(self._state)
+        await self._rows.async_push([Record("reminders", reminder_id, done)])
+
+    async def _async_snooze(self, reminder_id: str, row: Row) -> None:
+        async with self._lock:
+            moment = _moment_of(row, self._departure())
+            until = dt_util.utcnow() + SNOOZE_DELAY
+            self._state["snoozed"][reminder_id] = {
+                "moment": moment,
+                "until": until.isoformat(),
+            }
+            self._state["sent"][reminder_id] = {"moment": moment, "shown": False}
+            await self._file.async_save(self._state)
+            await self._async_clear(reminder_id)
+        self._update_soon()
+
+    # Notifications
+
+    async def _async_remind(self, reminder_id: str, row: Row) -> bool:
+        """Return whether at least one phone was reached."""
+        title, message, done, snooze, channel = await self._async_texts(
+            reminder_id, row
+        )
+        url = f"/{PANEL_URL}"
+        return await self._async_notify(
+            {
+                "title": title,
+                "message": message,
+                "data": {
+                    "tag": _tag(reminder_id),
+                    "actions": [
+                        {"action": ACTION_DONE + reminder_id, "title": done},
+                        {"action": ACTION_SNOOZE + reminder_id, "title": snooze},
+                    ],
+                    # Android
+                    "channel": channel,
+                    "clickAction": url,
+                    "importance": "high",
+                    "notification_icon": "mdi:bag-suitcase",
+                    "priority": "high",
+                    "ttl": int(MAX_DELAY.total_seconds()),
+                    # iPhone
+                    "url": url,
+                    "push": {"interruption-level": "time-sensitive"},
+                },
+            }
+        )
+
+    async def _async_clear(self, reminder_id: str) -> None:
+        await self._async_notify(
+            {"message": "clear_notification", "data": {"tag": _tag(reminder_id)}}
+        )
+
+    async def _async_texts(
+        self, reminder_id: str, row: Row
+    ) -> tuple[str, str, str, str, str]:
+        """Return the title, the message, the two buttons and the channel."""
+        translations = await async_get_translations(
+            self._hass, self._hass.config.language, "common", [DOMAIN]
+        )
+
+        def text(key: str, **values: Any) -> str:
+            return translations[f"component.{DOMAIN}.common.reminder_{key}"].format(
+                **values
+            )
+
+        def names_of(names: list[str]) -> str:
+            named = ", ".join(names[:MAX_NAMED_ITEMS])
+            if (others := len(names) - MAX_NAMED_ITEMS) > 0:
+                return text("and_others", items=named, count=others)
+            return named
+
+        items, to_pack = self._items_of(reminder_id)
+        title = row["label"] or (
+            text("take", items=names_of(items)) if items else text("unnamed")
+        )
+        if to_pack:
+            message = text("to_pack", items=names_of(to_pack))
+        elif items:
+            message = text("packed")
+        else:
+            message = text("title")
+        return title, message, text("done"), text("snooze"), text("channel")
+
+    def _items_of(self, reminder_id: str) -> tuple[list[str], list[str]]:
+        """Return the names of the items, and of those not entirely packed."""
+        items = self._rows.active("items")
+        persons = self._rows.active("persons")
+        packed: dict[str, int] = {}
+        for link_id, link in self._rows.active("itemSuitcases").items():
+            item_id = link_id.split("_")[0]
+            packed[item_id] = packed.get(item_id, 0) + link["quantity"]
+
+        names: list[str] = []
+        to_pack: list[str] = []
+        for link_id in self._rows.active("reminderItems"):
+            owner_id, item_id = link_id.split("_")
+            if owner_id != reminder_id or not (item := items.get(item_id)):
+                continue
+            owner = persons.get(item["ownerId"])
+            # Two persons can have the same item.
+            name = f"{item['name']} ({owner['name']})" if owner else item["name"]
+            names.append(name)
+            if packed.get(item_id, 0) < item["plannedQuantity"]:
+                to_pack.append(name)
+        return sorted(names, key=str.casefold), sorted(to_pack, key=str.casefold)
+
+    async def _async_notify(self, data: dict[str, Any]) -> bool:
+        """Send to each phone; one that fails does not stop the others."""
+        services = list(self._services())
+        results = await asyncio.gather(
+            *(self._async_call(service, data) for service in services)
+        )
+        return any(results)
+
+    async def _async_call(self, service: str, data: dict[str, Any]) -> bool:
+        try:
+            await self._hass.services.async_call("notify", service, data, blocking=True)
+        except HomeAssistantError as err:
+            _LOGGER.warning("Reminder not sent with notify.%s: %s", service, err)
+            return False
+        return True
+
+    def _services(self) -> Iterable[str]:
+        """Return the action that notifies each chosen phone, or every phone.
+
+        The notify entities of the phones accept neither buttons nor a tag.
+        """
+        if MOBILE_APP not in self._hass.config.components:
+            return
+        # Not loaded, nor its requirements, without any phone.
+        from homeassistant.components.mobile_app.util import (  # noqa: PLC0415
+            get_notify_service,
+            webhook_id_from_device_id,
+        )
+
+        chosen = self._entry.options.get(CONF_NOTIFY_DEVICES) or [
+            device.id
+            for entry in self._hass.config_entries.async_loaded_entries(MOBILE_APP)
+            for device in dr.async_entries_for_config_entry(
+                dr.async_get(self._hass), entry.entry_id
+            )
+        ]
+        for device_id in chosen:
+            webhook_id = webhook_id_from_device_id(self._hass, device_id)
+            if webhook_id and (service := get_notify_service(self._hass, webhook_id)):
+                yield service

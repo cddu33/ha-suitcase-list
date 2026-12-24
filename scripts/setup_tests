@@ -13,7 +13,18 @@ python - <<'PY' >/tmp/valise_tracker_requirements.txt
 import json
 from importlib.resources import files
 
-seen, todo = set(), ["bluetooth", "conversation", "frontend", "http", "tts"]
+seen = set()
+todo = [
+    "assist_pipeline",
+    "bluetooth",
+    "camera",
+    "cloud",
+    "conversation",
+    "frontend",
+    "http",
+    "mobile_app",
+    "tts",
+]
 while todo:
     name = todo.pop()
     if name in seen:
