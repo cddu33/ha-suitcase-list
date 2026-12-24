@@ -12,19 +12,20 @@ export const TABS = [
   "reminders",
 ] as const;
 export type Tab = (typeof TABS)[number];
-export const EXTRAS = ["import", "file", "export"] as const;
-export type Page = Tab | (typeof EXTRAS)[number];
+export type Page = Tab | "settings";
+/** The dialogs with an address, so that the back button closes them. */
+export type Overlay = "import" | "file" | "lists";
 
 export interface Location {
   page: Page;
-  /** The suitcase or the item shown alone. */
+  /** The suitcase or the item shown alone, or a dialog of the settings. */
   id: string | null;
   query: URLSearchParams;
 }
 
 export function locationOf(route: HaRoute, search: string): Location {
   const [page = "", id = null] = route.path.split("/").filter(Boolean);
-  const known: readonly string[] = [...TABS, ...EXTRAS];
+  const known: readonly string[] = [...TABS, "settings"];
   return {
     page: known.includes(page) ? (page as Page) : "suitcases",
     id: id && decodeURIComponent(id),

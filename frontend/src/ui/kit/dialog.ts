@@ -38,7 +38,7 @@ export class SlDialog extends LitElement {
   protected override firstUpdated(): void {
     if (this.plain) {
       this.plain.showModal();
-      this.onOpened();
+      this.focusFirst();
     }
     // Home Assistant animates the opening only if it sees the change.
     else requestAnimationFrame(() => (this.isOpen = true));
@@ -49,10 +49,20 @@ export class SlDialog extends LitElement {
     else this.isOpen = false;
   }
 
-  /** The dialogs of Home Assistant do not see the fields given through our slot. */
-  private onOpened = (): void => {
-    this.querySelector<HTMLElement>("[autofocus]")?.focus();
+  /** The dialogs of Home Assistant do not find the fields given through our slot. */
+  private focusFirst = (): void => {
+    const field = this.querySelector<HTMLElement>("[autofocus]");
+    // Twice: when it opens, and after its animation, unless the user chose a field.
+    requestAnimationFrame(() => {
+      const { focused } = this;
+      // `this` stands for what is in our shadow: the frame, that takes the focus.
+      if (focused === this || !this.contains(focused)) field?.focus();
+    });
   };
+
+  private get focused(): Element | null {
+    return (this.getRootNode() as ShadowRoot | Document).activeElement;
+  }
 
   private onBack = (): void => {
     this.hasEntry = false;
@@ -82,7 +92,8 @@ export class SlDialog extends LitElement {
         .open=${this.isOpen}
         .headerTitle=${this.heading}
         .preventScrimClose=${this.sticky}
-        @opened=${this.onOpened}
+        @opened=${this.focusFirst}
+        @after-show=${this.focusFirst}
         @closed=${this.onClosed}
       >
         <slot></slot>

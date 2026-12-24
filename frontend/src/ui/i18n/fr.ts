@@ -30,11 +30,11 @@ export const fr: Record<keyof typeof en, Text> = {
   listLost: "Cette liste a été supprimée, ou vous n'y avez plus accès.",
   listSee: "Voir mes listes",
   notSaved: "La modification a été refusée, ou n'a pas pu être enregistrée.",
-  comingSoon:
-    "Cette partie arrive bientôt ici. En attendant, elle est dans la page actuelle.",
   importText: "Importer une liste",
+  importTextHint: "Une liste déjà écrite, à coller ou dans un fichier.",
   importFile: "Reprendre un fichier exporté",
-  exportFile: "Exporter",
+  importFileHint: "Un fichier exporté d'ici ou de Valise Tracker.",
+  transfers: "Importer et exporter",
 
   // Actions
   cancel: "Annuler",

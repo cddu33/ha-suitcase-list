@@ -98,7 +98,7 @@ export class SlItems extends Screen {
               ${button({
                 label: t("importText"),
                 look: "plain",
-                onClick: () => this.go("import"),
+                onClick: () => this.go("settings/import"),
               })}`
           : nothing
       }

@@ -282,6 +282,9 @@ class FakeList extends EventTarget implements OpenList {
 
   place(): void {}
   unplace(): void {}
+  importRows() {
+    return Promise.resolve({ added: 0, changed: 0, newThings: 0 });
+  }
   photo(): Promise<null> {
     return Promise.resolve(null);
   }

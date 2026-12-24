@@ -27,11 +27,11 @@ export const en = {
   listLost: "This list was deleted, or you no longer have access to it.",
   listSee: "See my lists",
   notSaved: "The change was refused, or could not be saved.",
-  comingSoon:
-    "This part is coming here soon. Until then, it is in the current page.",
   importText: "Import a list",
+  importTextHint: "A list that is already written, pasted or in a file.",
   importFile: "Bring in an exported file",
-  exportFile: "Export",
+  importFileHint: "A file exported from here or from Valise Tracker.",
+  transfers: "Import and export",
 
   // Actions
   cancel: "Cancel",

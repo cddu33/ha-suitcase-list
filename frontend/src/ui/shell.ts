@@ -32,7 +32,13 @@ import "./people/people";
 import "./reminders/reminders";
 import "./suitcases/suitcase";
 import "./suitcases/suitcases";
+import "./settings";
 import "./toast";
+import "./lists/sl-lists-dialog";
+import { texts as listTexts } from "./lists/texts";
+import { texts as transferTexts } from "./transfer/texts";
+import "./trunk/sl-trunk";
+import { texts as trunkTexts } from "./trunk/texts";
 
 const TAB_LOOK: Record<Tab, { icon: IconName; label: string }> = {
   suitcases: { icon: "bagSuitcase", label: "navSuitcases" },
@@ -56,6 +62,8 @@ export class SlShell extends LitElement {
   @state() private isReady = false;
   @state() private hasFailed = false;
   @state() private list: OpenList | null = null;
+  /** The first exchange with the server is over: "offline" is then true. */
+  @state() private hasTried = false;
 
   @query("sl-toast") private toaster!: SlToast;
   @query("main") private main?: HTMLElement;
@@ -67,6 +75,7 @@ export class SlShell extends LitElement {
   constructor() {
     super();
     void haElementsLoaded().then(() => (this.isReady = true));
+    this.addEventListener("keydown", this.onKey);
     this.addEventListener("sl-navigate", (event) => {
       const { path, replace } = (
         event as CustomEvent<{ path: string; replace?: boolean }>
@@ -108,7 +117,11 @@ export class SlShell extends LitElement {
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.get("hass")?.language !== this.hass.language) {
-      this.t = translator(this.hass.language, []);
+      this.t = translator(this.hass.language, [
+        trunkTexts,
+        listTexts,
+        transferTexts,
+      ]);
     }
     if (changed.has("route") && this.lists.all) this.chooseList();
   }
@@ -166,7 +179,10 @@ export class SlShell extends LitElement {
     list.addEventListener("status", this.onList);
     list.addEventListener("error", this.onRefused);
     this.list = list;
-    void list.start().then(this.onList);
+    this.hasTried = false;
+    void list.start().then(() => {
+      if (this.list === list) this.hasTried = true;
+    });
   }
 
   private close(): void {
@@ -194,7 +210,7 @@ export class SlShell extends LitElement {
     return `${this.route?.prefix ?? ""}${start}${path}`;
   }
 
-  private go(path: string, replace = false): void {
+  private go(path: string, replace = this.isOverlay): void {
     if (!replace) this.depth++;
     navigate(this.parentElement ?? this, this.pathTo(path), { replace });
   }
@@ -207,6 +223,32 @@ export class SlShell extends LitElement {
     if (this.depth > 0) history.back();
     else this.go(this.location.page, true);
   }
+
+  private get isOverlay(): boolean {
+    const { page, id } = this.location;
+    return page === "settings" && id !== null;
+  }
+
+  /** Not if the dialog closed because it led somewhere. */
+  private closeOverlay(): void {
+    if (this.isOverlay) this.goBack();
+  }
+
+  /**
+   * A letter alone is a shortcut of Home Assistant ("a" opens Assist): never while
+   * the user is in a field or in a dialog.
+   */
+  private onKey = (event: KeyboardEvent): void => {
+    if (event.key.length > 1 || event.ctrlKey || event.metaKey) return;
+    const isTyping = event
+      .composedPath()
+      .some((node) =>
+        /^(input|textarea|dialog|sl-dialog|ha-dialog)$/.test(
+          (node as Element).localName,
+        ),
+      );
+    if (isTyping) event.stopPropagation();
+  };
 
   private onTab(event: MouseEvent, tab: Tab): void {
     // A new window, or another button of the mouse: the link does it.
@@ -224,6 +266,7 @@ export class SlShell extends LitElement {
       ${this.renderHeader()}
       <main tabindex="-1">${this.renderContent()}</main>
       ${this.narrow && this.canShowPages ? this.renderTabs() : nothing}
+      ${this.renderLists()}
       <sl-toast .t=${this.t}></sl-toast>
     `;
   }
@@ -304,31 +347,38 @@ export class SlShell extends LitElement {
   }
 
   private renderMenu() {
-    if (!this.canShowPages) return nothing;
-    const canWrite = this.list!.info.canWrite;
-    const page = (path: string) => () => this.go(path);
-    const items: MenuItem[] = [
-      ...(canWrite
-        ? [
-            {
-              label: this.t("importText"),
-              icon: "listImport" as const,
-              onSelect: page("import"),
-            },
-            {
-              label: this.t("importFile"),
-              icon: "upload" as const,
-              onSelect: page("file"),
-            },
-          ]
-        : []),
-      {
-        label: this.t("exportFile"),
-        icon: "download",
-        onSelect: page("export"),
-      },
-    ];
-    return menu({ label: this.t("listMenu"), items });
+    if (!this.lists.all) return nothing;
+    const items: MenuItem[] = [];
+    if (this.lists.canCreate || this.lists.all.length > 1) {
+      items.push({
+        label: this.t("listManage"),
+        icon: "checkList",
+        onSelect: () => this.go("settings/lists"),
+      });
+    }
+    if (this.canShowPages) {
+      items.push({
+        label: this.t("transfers"),
+        icon: "swap",
+        onSelect: () => this.go("settings"),
+      });
+    }
+    return items.length > 0
+      ? menu({ label: this.t("listMenu"), items })
+      : nothing;
+  }
+
+  /** A dialog of the shell, that the address opens. */
+  private renderLists() {
+    const { page, id } = this.location;
+    return html`<sl-lists-dialog
+      .hass=${this.hass}
+      .lists=${this.lists}
+      .list=${this.list ?? undefined}
+      .t=${this.t}
+      .open=${page === "settings" && id === "lists"}
+      @sl-closed=${() => this.closeOverlay()}
+    ></sl-lists-dialog>`;
   }
 
   private renderTabs() {
@@ -369,6 +419,9 @@ export class SlShell extends LitElement {
       return this.renderMessage(
         "lock",
         lists.canCreate ? "listNone" : "noAccess",
+        lists.canCreate
+          ? { label: "listCreate", onClick: () => this.go("settings/lists") }
+          : undefined,
       );
     }
     if (!list?.snapshot) {
@@ -400,7 +453,8 @@ export class SlShell extends LitElement {
   }
 
   private renderNotices(list: OpenList) {
-    const { pending, isOnline, info } = list;
+    const { pending, info } = list;
+    const isOnline = list.isOnline || !this.hasTried;
     if (isOnline && info.canWrite) return nothing;
     const waiting = pending ? ` ${this.t("pending", { count: pending })}` : "";
     return html`<div class="notices">
@@ -463,15 +517,22 @@ export class SlShell extends LitElement {
           .list=${list}
           .t=${t}
         ></sl-reminders>`;
-      // Written apart: <sl-trunk>, <sl-text-import>, <sl-file-import>, <sl-export>.
       case "trunk":
-        return this.renderMessage("trunk", "comingSoon");
-      case "import":
-        return this.renderMessage("listImport", "comingSoon");
-      case "file":
-        return this.renderMessage("upload", "comingSoon");
-      case "export":
-        return this.renderMessage("download", "comingSoon");
+        return html`<sl-trunk
+          .hass=${hass}
+          .lists=${lists}
+          .list=${list}
+          .t=${t}
+        ></sl-trunk>`;
+      case "settings":
+        return html`<sl-settings
+          .hass=${hass}
+          .lists=${lists}
+          .list=${list}
+          .t=${t}
+          .overlay=${id}
+          @sl-closed=${() => this.closeOverlay()}
+        ></sl-settings>`;
     }
   }
 

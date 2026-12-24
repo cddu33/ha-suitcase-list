@@ -1,7 +1,8 @@
-import { html, nothing } from "lit";
+import { css, html, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import type { Person } from "../../data/types";
 import { button, card, icon, menu } from "../kit/ha";
+import { styles } from "../kit/styles";
 import { progressBar, progressOf } from "../parts";
 import { Screen } from "../screen";
 import "./person-delete";
@@ -103,7 +104,9 @@ export class SlPeople extends Screen {
                 },
               ],
             })
-          : nothing
+          : this.canWrite
+            ? html`<span class="no-menu"></span>`
+            : nothing
       }
     </li>`;
   }
@@ -138,4 +141,14 @@ export class SlPeople extends Screen {
           @sl-closed=${onClosed}
         ></sl-person-delete>`;
   }
+
+  static override styles = [
+    styles,
+    css`
+      /* The bars have the same length on all the rows. */
+      .no-menu {
+        width: 48px;
+      }
+    `,
+  ];
 }

@@ -228,6 +228,15 @@ export const styles = css`
   .footer .far {
     margin-inline-end: auto;
   }
+  ha-filter-chip {
+    --selected: color-mix(in srgb, var(--primary-color) 22%, transparent);
+    --ha-filter-chip-selected-container-color: var(--selected);
+    /* Its name in Home Assistant 2026.10. */
+    --md-filter-chip-selected-container-color: var(--selected);
+  }
+  ha-filter-chip[selected] {
+    --ha-chip-label-color: var(--primary-color);
+  }
   .chips {
     display: flex;
     flex-wrap: wrap;
