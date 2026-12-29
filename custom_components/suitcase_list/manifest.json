@@ -8,7 +8,6 @@
   "dependencies": [
     "frontend",
     "http",
-    "image_upload",
     "panel_custom",
     "websocket_api"
   ],
@@ -17,5 +16,5 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/cddu33/ha-suitcase-list/issues",
   "single_config_entry": true,
-  "version": "0.5.3"
+  "version": "0.5.4"
 }

@@ -295,9 +295,7 @@ export const fr: Texts = {
   trunkPhotoTakeNew: "Reprendre une photo",
   trunkPhotoPickNew: "Choisir une autre photo",
   trunkPhotoDelete: "Supprimer la photo",
-  trunkPhotoEveryone:
-    "Elle sera visible par tous les utilisateurs de ce Home Assistant.",
-  trunkPhotoRestricted:
+  trunkPhotoAccess:
     "Seules les personnes qui ont accès à cette liste la verront.",
   trunkPhotoPreparing: "Préparation de la photo…",
   trunkPhotoSending: "Envoi de la photo…",

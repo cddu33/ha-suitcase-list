@@ -1121,13 +1121,7 @@ export class SlTrunk extends LitElement {
               ${
                 hasPhoto
                   ? nothing
-                  : html`<p class="secondary">
-                      ${this.t(
-                        this.list?.info.isRestricted
-                          ? "trunkPhotoRestricted"
-                          : "trunkPhotoEveryone",
-                      )}
-                    </p>`
+                  : html`<p class="secondary">${this.t("trunkPhotoAccess")}</p>`
               }
               <input
                 id="camera"

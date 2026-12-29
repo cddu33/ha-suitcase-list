@@ -287,9 +287,7 @@ export const en = {
   trunkPhotoTakeNew: "Take a new photo",
   trunkPhotoPickNew: "Choose another photo",
   trunkPhotoDelete: "Delete the photo",
-  trunkPhotoEveryone:
-    "All the users of this Home Assistant will be able to see it.",
-  trunkPhotoRestricted: "Only people with access to this list will see it.",
+  trunkPhotoAccess: "Only people with access to this list will see it.",
   trunkPhotoPreparing: "Preparing the photo…",
   trunkPhotoSending: "Sending the photo…",
   trunkPhotoDeleting: "Deleting the photo…",

@@ -20,7 +20,7 @@ Une intégration, et non une application Home Assistant (add-on) : la connexion,
 |---|---|
 | `lists.py`, `access.py` | Les listes, et qui peut les ouvrir |
 | `store.py`, `schema.py` | Les lignes d'une liste, et ce qui est accepté |
-| `photos.py`, `library.py` | Les photos, en dossier privé ou dans la bibliothèque de Home Assistant |
+| `photos.py` | Les photos, dans un dossier privé |
 | `reminders.py` | Les notifications envoyées aux téléphones |
 | `websocket_api.py`, `export.py` | Ce que la page peut demander |
 | `sensor.py`, `diagnostics.py` | Les capteurs, et le fichier à joindre à un signalement |
@@ -39,7 +39,7 @@ Une intégration, et non une application Home Assistant (add-on) : la connexion,
 
 **Hors ligne.** La page garde les changements dans le navigateur et les envoie au retour de Home Assistant. Elle relit tout à chaque démarrage du serveur, qui a pu être restauré.
 
-**Photos.** Les images de la bibliothèque se lisent sans connexion avec leur adresse : la photo d'une liste à accès limité reste donc dans le dossier privé `suitcase_list/`. Les métadonnées, dont la position GPS, sont refusées.
+**Photos.** Elles sont dans le dossier privé `suitcase_list/`, et la page les demande par une commande qui vérifie les droits. Jamais dans la bibliothèque d'images de Home Assistant : ses images se lisent sans connexion avec leur adresse, et elle n'est pas prévue pour les autres intégrations. Les métadonnées, dont la position GPS, sont refusées.
 
 **Droits.** Le serveur les vérifie à chaque commande. Il répond la même chose pour une liste interdite et pour une liste qui n'existe pas.
 
