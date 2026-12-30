@@ -117,7 +117,11 @@ export class SlShell extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
-    if (changed.get("hass")?.language !== this.hass.language) {
+    // Reading the texts updates the page again: only when the language changes.
+    if (
+      changed.has("hass") &&
+      changed.get("hass")?.language !== this.hass.language
+    ) {
       void this.readTexts();
     }
     if (changed.has("route") && this.lists.all) this.chooseList();

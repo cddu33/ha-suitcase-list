@@ -207,3 +207,16 @@ it("creates a list, opens it and deletes it", async () => {
   buttonNamed("Delete")!.click();
   await vi.waitFor(() => expect(world.server.lists.size).toBe(1));
 });
+
+it("reads the texts of another language once", async () => {
+  shell.hass = { ...shell.hass, language: "fr" };
+  await vi.waitFor(() =>
+    expect(shell.renderRoot.textContent).toContain("Valises"),
+  );
+  const update = vi.spyOn(
+    shell as unknown as { willUpdate(): void },
+    "willUpdate",
+  );
+  await vi.advanceTimersByTimeAsync(100);
+  expect(update.mock.calls.length).toBeLessThan(5);
+});
