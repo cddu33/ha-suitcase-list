@@ -195,6 +195,19 @@ async def test_access(hass: HomeAssistant, pages: dict[str, Page]) -> None:
     assert not folder(hass, ski).exists()
 
 
+async def test_reset(hass: HomeAssistant, pages: dict[str, Page]) -> None:
+    """An emptied list keeps no photo, and accepts new ones."""
+    admin = pages["admin"]
+    await put(admin, 1, jpeg())
+    await admin.call("push", records=[photo_row(1)])
+    await admin.call("reset_list", list_id=FIRST_LIST)
+    assert await get(admin, 1) is None
+    assert not folder(hass).exists()
+    await put(admin, 2, jpeg())
+    await admin.call("push", records=[photo_row(2)])
+    assert await get(admin, 2) == jpeg()
+
+
 async def test_changed_access(
     hass: HomeAssistant, entry: MockConfigEntry, pages: dict[str, Page]
 ) -> None:

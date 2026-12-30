@@ -69,6 +69,22 @@ class Record:
     data: Row
 
 
+def _empty(clock: int = 0) -> StoredData:
+    return {"space_id": str(uuid4()), "clock": clock, "changes": {}, "rows": {}}
+
+
+def _add_default_reminder(data: StoredData) -> bool:
+    """Return whether it was missing. Once deleted, it only comes back by a reset."""
+    reminders = data["rows"].setdefault("reminders", {})
+    if DEFAULT_REMINDER in reminders:
+        return False
+    at = max(time.time_ns() // 1000, data["clock"] + 1)
+    reminders[DEFAULT_REMINDER] = {"at": at, "data": dict(DEFAULT_REMINDER_ROW)}
+    data["clock"] = at
+    data["changes"]["reminders"] = data["changes"].get("reminders", 0) + 1
+    return True
+
+
 class ValiseStore:
     """Compares the versions, and tells the pages what changed."""
 
@@ -83,12 +99,7 @@ class ValiseStore:
             private=True,
             atomic_writes=True,
         )
-        self._data: StoredData = {
-            "space_id": str(uuid4()),
-            "clock": 0,
-            "changes": {},
-            "rows": {},
-        }
+        self._data = _empty()
         self._listeners: set[Callable[[], None]] = set()
         self._lock = asyncio.Lock()
         self._is_removed = False
@@ -103,22 +114,25 @@ class ValiseStore:
             data.pop("images", None)  # type: ignore[typeddict-item]
             self._data = data
         # A new list has none either: this also creates its file.
-        if self._add_default_reminder():
+        if _add_default_reminder(self._data):
             await self._store.async_save(self._data)
         await self._async_tidy_photos()
 
-    @callback
-    def _add_default_reminder(self) -> bool:
-        """Return whether it was missing. Once deleted, it never comes back."""
-        reminders = self._data["rows"].setdefault("reminders", {})
-        if DEFAULT_REMINDER in reminders:
-            return False
-        at = max(time.time_ns() // 1000, self._data["clock"] + 1)
-        reminders[DEFAULT_REMINDER] = {"at": at, "data": dict(DEFAULT_REMINDER_ROW)}
-        self._data["clock"] = at
-        changes = self._data["changes"]
-        changes["reminders"] = changes.get("reminders", 0) + 1
-        return True
+    async def async_reset(self) -> None:
+        """Forget all the rows and photos, as in a new list.
+
+        The other identifier of the data makes the pages read everything again, and
+        drop the changes that they had not sent yet.
+        """
+        async with self._lock:
+            if self._is_removed:
+                raise InvalidRowError("deleted list")
+            data = _empty(self._data["clock"])
+            _add_default_reminder(data)
+            await self._store.async_save(data)
+            self._data = data
+            self.async_notify()
+            await self._hass.async_add_executor_job(self._photos.remove)
 
     async def async_remove(self) -> None:
         """Delete the file. A change still on its way cannot bring it back."""

@@ -87,11 +87,12 @@ The time is that of Home Assistant. If Home Assistant was stopped at that moment
 
 ## Several lists
 
-You can have several lists, for example "Ski" and "Summer". Each one has its own suitcases, items, people, trunk and reminders. Tap the name of the list, at the top of the page, to open another one, or to create, rename or delete one.
+You can have several lists, for example "Ski" and "Summer". Each one has its own suitcases, items, people, trunk and reminders. Tap the name of the list, at the top of the page, to open another one, or to create, rename, reset or delete one.
 
 A list is open to everyone who has access to "Suitcase List", or only to the people you choose with "Who can open it": to read or to change it.
 
-- Anyone who can make changes can create a list. Its creator and the administrators choose who opens it, and can delete it.
+- Anyone who can make changes can create a list. Its creator and the administrators choose who opens it, and can reset or delete it.
+- **Reset** empties a list for everyone, as if it were new; its name and access stay. The last list cannot be deleted, but it can be reset. This cannot be undone: export it first if you want to keep it.
 - Administrators see all the lists.
 - A list never gives more rights than the options of the integration.
 - The other users do not see that a restricted list exists, and their phones do not receive its reminders.

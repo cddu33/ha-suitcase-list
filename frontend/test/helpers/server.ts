@@ -337,7 +337,13 @@ export class FakeConnection implements Connection {
     }
     const list = server.lists.get(message.list_id as string);
     if (!list?.canRead) throw denied;
-    const mustWrite = ["push", "put_photo", "rename_list", "delete_list"];
+    const mustWrite = [
+      "push",
+      "put_photo",
+      "rename_list",
+      "reset_list",
+      "delete_list",
+    ];
     if (mustWrite.includes(command) && !list.canWrite) throw denied;
     switch (command) {
       case "info":
@@ -371,6 +377,13 @@ export class FakeConnection implements Connection {
       }
       case "rename_list":
         list.name = message.name as string;
+        server.notify(list);
+        return {};
+      case "reset_list":
+        list.spaceId = newId();
+        list.changes = {};
+        for (const rows of Object.values(list.rows)) rows.clear();
+        list.photos.clear();
         server.notify(list);
         return {};
       case "delete_list":

@@ -343,6 +343,11 @@ export const fr: Texts = {
   listsCreated: "« {name} » est créée.",
   listsRename: "Renommer",
   listsRenameTitle: "Renommer la liste",
+  listsReset: "Réinitialiser",
+  listsResetTitle: "Réinitialiser « {name} » ?",
+  listsResetBody:
+    "Ses valises, ses affaires, ses personnes, ses rappels, son départ et ses photos seront supprimés pour tout le monde. Son nom et les personnes qui peuvent l'ouvrir restent. C'est définitif.",
+  listsResetDone: "« {name} » est de nouveau vide.",
   listsDeleteTitle: "Supprimer « {name} » ?",
   listsDeleteBody:
     "Ses valises, ses affaires, ses personnes et ses rappels seront supprimés pour tout le monde. C'est définitif.",

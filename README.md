@@ -85,11 +85,12 @@ L'heure est celle de Home Assistant. Si Home Assistant était arrêté à ce mom
 
 ## Plusieurs listes
 
-Vous pouvez avoir plusieurs listes, par exemple « Ski » et « Été ». Chacune a ses valises, ses affaires, ses personnes, son coffre et ses rappels. Touchez le nom de la liste, en haut de la page, pour en changer, en créer une, la renommer ou la supprimer.
+Vous pouvez avoir plusieurs listes, par exemple « Ski » et « Été ». Chacune a ses valises, ses affaires, ses personnes, son coffre et ses rappels. Touchez le nom de la liste, en haut de la page, pour en changer, en créer une, la renommer, la réinitialiser ou la supprimer.
 
 Une liste est ouverte à tous ceux qui ont accès à « Valises », ou seulement aux personnes que vous choisissez avec « Qui peut l'ouvrir » : lecture ou modification.
 
-- Toute personne qui peut modifier peut créer une liste. Celle qui l'a créée et les administrateurs choisissent qui l'ouvre, et peuvent la supprimer.
+- Toute personne qui peut modifier peut créer une liste. Celle qui l'a créée et les administrateurs choisissent qui l'ouvre, et peuvent la réinitialiser ou la supprimer.
+- **Réinitialiser** vide une liste pour tout le monde, comme si elle était neuve ; son nom et ses accès restent. La dernière liste ne peut pas être supprimée, mais elle peut être réinitialisée. C'est définitif : exportez-la d'abord si vous voulez la garder.
 - Les administrateurs voient toutes les listes.
 - Une liste ne donne jamais plus de droits que les options de l'intégration.
 - Les autres utilisateurs ne voient pas qu'une liste limitée existe, et leurs téléphones ne reçoivent pas ses rappels.

@@ -223,6 +223,8 @@ export interface Lists extends EventTarget {
   open(id: string): OpenList;
   create(name: string, isRestricted: boolean): Promise<string>;
   rename(id: string, name: string): Promise<void>;
+  /** Empties the list for everybody; its name and its access stay. */
+  reset(id: string): Promise<void>;
   remove(id: string): Promise<void>;
   /** Only for who can manage the list. */
   users(id: string): Promise<ListUsers>;

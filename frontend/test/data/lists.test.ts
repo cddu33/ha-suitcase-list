@@ -48,6 +48,31 @@ it("follows the lists, their names and their rights", async () => {
   await expect(lists.create(" ", false)).rejects.toThrow("invalid");
 });
 
+it("empties a list on all the pages, with what they had not sent", async () => {
+  const mine = world.openLists();
+  const other = world.openLists();
+  const [list, seen] = [mine.lists.open(FIRST), other.lists.open(FIRST)];
+  await Promise.all([mine.lists.start(), list.start(), seen.start()]);
+  list.savePerson({ name: "Tom", colorKey: null });
+  await settle();
+  expect(seen.snapshot?.persons).toHaveLength(1);
+  other.connection.drop();
+  seen.savePerson({ name: "Nina", colorKey: null });
+
+  await mine.lists.reset(FIRST);
+  await settle();
+  expect(list.snapshot?.persons).toEqual([]);
+  other.connection.restore();
+  await settle();
+  expect(seen.snapshot?.persons).toEqual([]);
+  expect(seen.pending).toBe(0);
+  expect(world.server.first.rows.persons.size).toBe(0);
+
+  seen.savePerson({ name: "Zoe", colorKey: null });
+  await settle();
+  expect(list.snapshot?.persons.map(({ name }) => name)).toEqual(["Zoe"]);
+});
+
 it("keeps the changes of each list apart", async () => {
   const { lists, connection, storage } = world.openLists();
   await lists.start();
