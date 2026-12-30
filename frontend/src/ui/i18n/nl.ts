@@ -339,6 +339,11 @@ export const nl: Texts = {
   listsCreated: "“{name}” is aangemaakt.",
   listsRename: "Hernoemen",
   listsRenameTitle: "Lijst hernoemen",
+  listsReset: "Opnieuw instellen",
+  listsResetTitle: "“{name}” opnieuw instellen?",
+  listsResetBody:
+    "De koffers, spullen, personen, herinneringen, het vertrek en de foto's worden voor iedereen verwijderd. De naam en wie de lijst kan openen blijven. Dit is definitief.",
+  listsResetDone: "“{name}” is weer leeg.",
   listsDeleteTitle: "“{name}” verwijderen?",
   listsDeleteBody:
     "De koffers, spullen, personen en herinneringen worden voor iedereen verwijderd. Dit is definitief.",

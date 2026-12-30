@@ -98,6 +98,7 @@ async def test_rights_of_a_list(pages: dict[str, Page]) -> None:
     manage: dict[str, dict[str, Any]] = {
         "list_users": {},
         "set_list_access": {"is_restricted": False},
+        "reset_list": {},
         "delete_list": {},
     }
     write: dict[str, dict[str, Any]] = {
@@ -144,6 +145,7 @@ async def test_hidden_list_cannot_be_guessed(pages: dict[str, Page]) -> None:
         "rename_list": {"name": "Neige"},
         "list_users": {},
         "set_list_access": {"is_restricted": False},
+        "reset_list": {},
         "delete_list": {},
     }
     for command, values in commands.items():
@@ -275,6 +277,34 @@ async def test_delete(
     assert await hass.config_entries.async_reload(entry.entry_id)
     assert [found.id for found in entry.runtime_data.all()] == [ski]
     assert (await admin.error("delete_list", list_id=ski))["code"] == "refused"
+
+
+async def test_reset(
+    hass: HomeAssistant, entry: MockConfigEntry, pages: dict[str, Page]
+) -> None:
+    """The only list can be emptied: its name and its access stay."""
+    admin, ben = pages["admin"], pages["ben"]
+    await admin.call("rename_list", list_id=FIRST_LIST, name="Famille")
+    await restrict(admin, FIRST_LIST, editors=[ben], viewers=[])
+    await admin.call("push", records=[suitcase()])
+    before = await admin.call("info")
+    await ben.call("subscribe")
+    await ben.new_events()
+
+    await admin.call("reset_list", list_id=FIRST_LIST)
+    (event,) = await ben.new_events()
+    assert event["space_id"] != before["space_id"]
+    assert event["can_write"]
+    for _ in range(2):
+        rows = await ben.call("fetch", collection="suitcases")
+        assert rows == {"rows": {}, "latest": None}
+        # As in a new list.
+        rows = await ben.call("fetch", collection="reminders")
+        assert list(rows["rows"]) == [DEFAULT_REMINDER]
+        assert await ben.names() == ["Famille"]
+        assert (await ben.call("info"))["space_id"] == event["space_id"]
+        assert await hass.config_entries.async_reload(entry.entry_id)
+    await ben.call("push", records=[suitcase()])
 
 
 async def test_interrupted_deletion(

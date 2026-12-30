@@ -340,6 +340,11 @@ export const pt: Texts = {
   listsCreated: "«{name}» foi criada.",
   listsRename: "Mudar o nome",
   listsRenameTitle: "Mudar o nome da lista",
+  listsReset: "Repor",
+  listsResetTitle: "Repor «{name}»?",
+  listsResetBody:
+    "As suas malas, coisas, pessoas, lembretes, partida e fotos serão eliminados para todos. O nome e quem a pode abrir mantêm-se. É definitivo.",
+  listsResetDone: "«{name}» está de novo vazia.",
   listsDeleteTitle: "Eliminar «{name}»?",
   listsDeleteBody:
     "As suas malas, coisas, pessoas e lembretes serão eliminados para todos. É definitivo.",

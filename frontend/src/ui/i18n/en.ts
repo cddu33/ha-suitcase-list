@@ -332,6 +332,11 @@ export const en = {
   listsCreated: "“{name}” is created.",
   listsRename: "Rename",
   listsRenameTitle: "Rename the list",
+  listsReset: "Reset",
+  listsResetTitle: "Reset “{name}”?",
+  listsResetBody:
+    "Its suitcases, items, people, reminders, departure and photos will be deleted for everyone. Its name and who can open it stay. This cannot be undone.",
+  listsResetDone: "“{name}” is empty again.",
   listsDeleteTitle: "Delete “{name}”?",
   listsDeleteBody:
     "Its suitcases, items, people and reminders will be deleted for everyone. This cannot be undone.",

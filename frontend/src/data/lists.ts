@@ -204,6 +204,10 @@ export class SyncedLists extends EventTarget implements Lists {
     await this.#command("rename_list", { list_id: id, name });
   }
 
+  async reset(id: string): Promise<void> {
+    await this.#command("reset_list", { list_id: id });
+  }
+
   async remove(id: string): Promise<void> {
     await this.#command("delete_list", { list_id: id });
     this.#open.get(id)?.stop();

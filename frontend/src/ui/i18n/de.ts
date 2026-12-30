@@ -346,6 +346,11 @@ export const de: Texts = {
   listsCreated: "„{name}“ wurde erstellt.",
   listsRename: "Umbenennen",
   listsRenameTitle: "Liste umbenennen",
+  listsReset: "Zurücksetzen",
+  listsResetTitle: "„{name}“ zurücksetzen?",
+  listsResetBody:
+    "Ihre Koffer, Sachen, Personen, Erinnerungen, die Abreise und die Fotos werden für alle gelöscht. Der Name und wer sie öffnen kann bleiben erhalten. Das ist endgültig.",
+  listsResetDone: "„{name}“ ist wieder leer.",
   listsDeleteTitle: "„{name}“ löschen?",
   listsDeleteBody:
     "Ihre Koffer, Sachen, Personen und Erinnerungen werden für alle gelöscht. Das ist endgültig.",

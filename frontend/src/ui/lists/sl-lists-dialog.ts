@@ -20,7 +20,7 @@ type Role = "none" | "viewer" | "editor";
 type Step =
   | { kind: "all" }
   | { kind: "create" }
-  | { kind: "rename" | "access" | "delete"; id: string };
+  | { kind: "rename" | "access" | "reset" | "delete"; id: string };
 
 const ERRORS: Record<ErrorCode, string> = {
   disconnected: "listsErrorOffline",
@@ -32,7 +32,7 @@ const ERRORS: Record<ErrorCode, string> = {
 };
 
 /**
- * The lists: open, create, rename, delete, and who can open them.
+ * The lists: open, create, rename, empty, delete, and who can open them.
  *
  * Opening one dispatches "sl-navigate" with the path "?list=<id>", the same address
  * as the notifications of the reminders.
@@ -144,6 +144,14 @@ export class SlListsDialog extends DialogElement {
     });
   }
 
+  private resetList(info: ListInfo): void {
+    void this.run(async (lists) => {
+      await lists.reset(info.id);
+      this.toast(this.t("listsResetDone", { name: this.nameOf(info) }));
+      this.show({ kind: "all" });
+    });
+  }
+
   private removeList(info: ListInfo): void {
     void this.run(async (lists) => {
       await lists.remove(info.id);
@@ -247,6 +255,22 @@ export class SlListsDialog extends DialogElement {
         ],
       });
     }
+    if (step.kind === "reset") {
+      return this.dialog({
+        title: t("listsResetTitle", { name: this.nameOf(info) }),
+        content: html`<p>${t("listsResetBody")}</p>
+          ${error}`,
+        actions: [
+          cancel,
+          {
+            label: t("listsReset"),
+            onClick: () => this.resetList(info),
+            danger: true,
+            disabled: this.isBusy,
+          },
+        ],
+      });
+    }
     if (step.kind === "delete") {
       return this.dialog({
         title: t("listsDeleteTitle", { name: this.nameOf(info) }),
@@ -316,6 +340,7 @@ export class SlListsDialog extends DialogElement {
     const { id } = info;
     const isOpened = id === this.list?.info.id;
     const isExpanded = this.expanded === id;
+    const isOnly = this.lists?.all?.length === 1;
     const details = [
       isOpened && t("listsOpened"),
       info.isRestricted && t("listsRestricted"),
@@ -376,11 +401,22 @@ export class SlListsDialog extends DialogElement {
                       look: "plain",
                     })}
                     ${button({
-                      label: t("delete"),
-                      onClick: () => this.show({ kind: "delete", id }),
+                      label: t("listsReset"),
+                      onClick: () => this.show({ kind: "reset", id }),
                       look: "plain",
                       danger: true,
-                    })}`
+                    })}
+                    ${
+                      // The last list cannot be deleted.
+                      isOnly
+                        ? nothing
+                        : button({
+                            label: t("delete"),
+                            onClick: () => this.show({ kind: "delete", id }),
+                            look: "plain",
+                            danger: true,
+                          })
+                    }`
                   : nothing
               }
             </div>`

@@ -35,6 +35,7 @@ def async_register(hass: HomeAssistant) -> None:
         ws_create_list,
         ws_rename_list,
         ws_set_list_access,
+        ws_reset_list,
         ws_delete_list,
         ws_list_users,
     ):
@@ -424,6 +425,22 @@ async def ws_set_list_access(
         viewers=known.intersection(msg["viewers"]),
     )
     await _async_answer(connection, msg, change)
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "suitcase_list/reset_list",
+        vol.Required("list_id"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_reset_list(
+    hass: HomeAssistant, connection: Connection, msg: dict[str, Any]
+) -> None:
+    """Empty a list for everybody. Its name and its access stay."""
+    if (opened := _open(hass, connection, msg, can_manage)) is None:
+        return
+    await _async_answer(connection, msg, opened[1].store.async_reset())
 
 
 @websocket_api.websocket_command(

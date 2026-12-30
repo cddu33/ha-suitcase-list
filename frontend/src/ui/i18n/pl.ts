@@ -361,6 +361,11 @@ export const pl: Texts = {
   listsCreated: "Utworzono listę „{name}”.",
   listsRename: "Zmień nazwę",
   listsRenameTitle: "Zmień nazwę listy",
+  listsReset: "Zresetuj",
+  listsResetTitle: "Zresetować „{name}”?",
+  listsResetBody:
+    "Jej walizki, rzeczy, osoby, przypomnienia, wyjazd i zdjęcia zostaną usunięte dla wszystkich. Nazwa i osoby, które mogą ją otworzyć, pozostaną. Tego nie można cofnąć.",
+  listsResetDone: "Lista „{name}” jest znowu pusta.",
   listsDeleteTitle: "Usunąć „{name}”?",
   listsDeleteBody:
     "Jej walizki, rzeczy, osoby i przypomnienia zostaną usunięte dla wszystkich. Tego nie można cofnąć.",

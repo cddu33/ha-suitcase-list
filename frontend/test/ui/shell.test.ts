@@ -207,3 +207,39 @@ it("creates a list, opens it and deletes it", async () => {
   buttonNamed("Delete")!.click();
   await vi.waitFor(() => expect(world.server.lists.size).toBe(1));
 });
+
+it("reads the texts of another language once", async () => {
+  shell.hass = { ...shell.hass, language: "fr" };
+  await vi.waitFor(() =>
+    expect(shell.renderRoot.textContent).toContain("Valises"),
+  );
+  const update = vi.spyOn(
+    shell as unknown as { willUpdate(): void },
+    "willUpdate",
+  );
+  await vi.advanceTimersByTimeAsync(100);
+  expect(update.mock.calls.length).toBeLessThan(5);
+});
+
+it("resets the only list, which cannot be deleted", async () => {
+  world.server.first.name = "Family";
+  world.server.notify();
+  const { spaceId } = world.server.first;
+  show("settings/lists");
+  const more = () =>
+    all(".icon-button").find((one) =>
+      one.getAttribute("aria-label")?.includes("Family"),
+    ) as HTMLButtonElement | undefined;
+  await vi.waitFor(() => expect(more()).toBeDefined());
+  more()!.click();
+  await vi.waitFor(() => expect(buttonNamed("Reset")).toBeDefined());
+  expect(buttonNamed("Delete")).toBeUndefined();
+  buttonNamed("Reset")!.click();
+  await vi.waitFor(() =>
+    expect(all("sl-dialog h2")[0]!.textContent).toContain("Reset “Family”?"),
+  );
+  // Not before the confirmation.
+  expect(world.server.first.spaceId).toBe(spaceId);
+  buttonNamed("Reset")!.click();
+  await vi.waitFor(() => expect(world.server.first.spaceId).not.toBe(spaceId));
+});
